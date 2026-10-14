@@ -16,6 +16,9 @@
 
 - [Standard Library](std.md)
 
+- [Reference]()
+    - [Language (v0.2)](reference/language.md)
+
 - [Internal Architecture]()
     - [Lexer](internals/lexer.md)
     - [Parser](internals/parser.md)
