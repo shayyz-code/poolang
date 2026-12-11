@@ -201,6 +201,20 @@ fn spec_diag_catalogue_lists_every_code() {
         (codes::NON_ASCII_IDENTIFIER, "E0107"),
         (codes::INVALID_UNICODE_ESCAPE, "E0108"),
         (codes::SLIP_OPERATOR, "E0201"),
+        (codes::UNEXPECTED_TOKEN, "E0202"),
+        (codes::MISSING_SEMICOLON, "E0203"),
+        (codes::SLIP_WORD, "E0204"),
+        (codes::SLIP_TYPE_NAME, "E0205"),
+        (codes::RESERVED_KEYWORD, "E0206"),
+        (codes::NON_ASSOCIATIVE_CHAIN, "E0207"),
+        (codes::NESTING_TOO_DEEP, "E0208"),
+        (codes::INVALID_ASSIGNMENT_TARGET, "E0209"),
+        (codes::MISPLACED_DECLARATION, "E0210"),
+        (codes::LOOP_CONTROL_OUTSIDE_LOOP, "E0211"),
+        (codes::DUPLICATE_MAP_KEY, "E0212"),
+        (codes::TERNARY_OPERATOR, "E0213"),
+        (codes::ASSIGNMENT_IN_EXPRESSION, "E0214"),
+        (codes::UNKNOWN_TYPE, "E0215"),
         (codes::UNDECLARED_NAME, "E0301"),
         (codes::REDECLARED_NAME, "E0302"),
         (codes::ASSIGN_TO_IMMUTABLE, "E0303"),
@@ -248,7 +262,6 @@ fn spec_diag_catalogue_lists_every_code() {
     for (code, text) in catalogue {
         assert_eq!(code.as_str(), text);
     }
-    // E0202 and later parse codes are left to the parser.
     let listed: Vec<_> = catalogue.iter().map(|&(code, _)| code).collect();
     assert_eq!(codes::ALL, listed.as_slice());
 }

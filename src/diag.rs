@@ -203,7 +203,8 @@ pub enum Kind {
     /// E01xx: bad characters, literals, escapes, unterminated strings or
     /// comments.
     Lex,
-    /// E02xx: unexpected tokens, slip words and operators, missing `;`.
+    /// E02xx: unexpected tokens, slip words and operators, missing `;`,
+    /// nesting too deep.
     Parse,
     /// E03xx: static checks before execution.
     Check,
@@ -344,7 +345,47 @@ pub mod codes {
         /// E0201: an operator that PooLang does not have and that models
         /// predictably write: `++ -- ** === !== => <: >> ..= ...`.
         SLIP_OPERATOR = "E0201";
-        // E0202 and later parse codes are added with the parser (#118).
+        /// E0202: a token the grammar does not allow where it appears, such as
+        /// `poo = 1;`, a missing `)`, an unclosed `{`, a stray `;`, a keyword
+        /// used as a name, or `vec` without an element type.
+        UNEXPECTED_TOKEN = "E0202";
+        /// E0203: a statement that does not end with `;`. The span is the empty
+        /// point just after the statement.
+        MISSING_SEMICOLON = "E0203";
+        /// E0204: a slip word from §1.5, such as `let`, `elif`, `and` or `None`,
+        /// where the parser reads a name, an expression or an operator.
+        SLIP_WORD = "E0204";
+        /// E0205: a slip type name from §1.6, such as `string`, `void` or
+        /// `list`, in a type annotation.
+        SLIP_TYPE_NAME = "E0205";
+        /// E0206: `struct`, `impl`, `self` or `Self`, which are reserved for
+        /// structs in v0.3.
+        RESERVED_KEYWORD = "E0206";
+        /// E0207: a chain of non-associative operators, such as `a < b < c`,
+        /// `a == b == c` or `a..b..c`.
+        NON_ASSOCIATIVE_CHAIN = "E0207";
+        /// E0208: blocks, brackets, unary operators and operator chains nested
+        /// more than `MAX_NESTING` levels deep.
+        NESTING_TOO_DEEP = "E0208";
+        /// E0209: an assignment to something other than a binding or an element
+        /// of one, such as `f() = 1;` or `a.b = 1;`.
+        INVALID_ASSIGNMENT_TARGET = "E0209";
+        /// E0210: `poof` outside the top level, or `use` outside the top level
+        /// or after another statement.
+        MISPLACED_DECLARATION = "E0210";
+        /// E0211: `break` or `continue` outside a loop.
+        LOOP_CONTROL_OUTSIDE_LOOP = "E0211";
+        /// E0212: the same key twice in one map literal.
+        DUPLICATE_MAP_KEY = "E0212";
+        /// E0213: `?` after an expression, as in the ternary `c ? a : b` or
+        /// optional chaining `a?.b`.
+        TERNARY_OPERATOR = "E0213";
+        /// E0214: an assignment where an expression is expected, such as
+        /// `poo a = b = 1;` or `if x = 1 { }`.
+        ASSIGNMENT_IN_EXPRESSION = "E0214";
+        /// E0215: a name in a type annotation that is not a type, such as `foo`
+        /// or `Int`.
+        UNKNOWN_TYPE = "E0215";
 
         /// E0301: a read of, or assignment to, a name with no binding in scope.
         UNDECLARED_NAME = "E0301";

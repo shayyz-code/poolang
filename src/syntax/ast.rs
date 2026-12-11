@@ -1,12 +1,13 @@
 //! The v0.2 abstract syntax tree (reference §3–§9).
 //!
-//! The v0.2 parser builds a [`Program`]. Expressions, statements,
+//! [`parse`](super::parse) builds a [`Program`]. Expressions, statements,
 //! blocks, types, identifiers, places and map keys carry the [`Span`] of the
 //! source text they came from. A declaration ([`FnDecl`], [`Param`],
 //! [`UseDecl`]) is located by the [`Stmt`] that holds it and by its parts.
 //!
-//! The tree is plain data. The parser bounds its depth, so code that walks
-//! it recursively cannot exhaust the stack.
+//! The tree is plain data. The parser bounds its depth (see
+//! [`MAX_NESTING`](super::MAX_NESTING)), so code that walks it recursively
+//! cannot exhaust the stack.
 //!
 //! [`Expr::sexpr`], [`Stmt::sexpr`], [`Block::sexpr`] and [`Program::sexpr`]
 //! print a compact S-expression, such as `(+ 1 (* 2 3))`, which makes
