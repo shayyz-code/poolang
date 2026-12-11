@@ -1,0 +1,4 @@
+poo mut s = "abcdefghij";
+while true {
+    s += s;
+}

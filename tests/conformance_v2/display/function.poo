@@ -1,0 +1,3 @@
+poof my_func() {
+}
+println(my_func);

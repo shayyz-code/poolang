@@ -1,0 +1,2 @@
+poo v = ["a", "b"];
+println(v.contains("b"), v.contains("z"), v.index_of("b"), v.index_of("z"));

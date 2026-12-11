@@ -1,0 +1,9 @@
+poo i: int = 1;
+poo f: float = 1.5;
+poo b: bool = true;
+poo s: str = "s";
+poo v: vec[int] = [1, 2];
+poo m: map[str, int] = {a: 1};
+poo r: range = 0..2;
+poo a: any = null;
+println(i, f, b, s, v, m, r, a);

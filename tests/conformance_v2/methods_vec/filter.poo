@@ -1,0 +1,5 @@
+poof is_even(n: int) -> bool {
+    return n % 2 == 0;
+}
+poo evens = [1, 2, 3, 4].filter(is_even);
+println(evens);

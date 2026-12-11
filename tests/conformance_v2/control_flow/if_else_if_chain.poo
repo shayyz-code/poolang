@@ -1,0 +1,9 @@
+for score in [95, 80, 10] {
+    if score >= 90 {
+        println("A");
+    } else if score >= 75 {
+        println("B");
+    } else {
+        println("C");
+    }
+}

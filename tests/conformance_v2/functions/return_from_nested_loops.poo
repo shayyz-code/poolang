@@ -1,0 +1,11 @@
+poof first_even(v: vec[int]) -> any {
+    for x in v {
+        for y in 0..1 {
+            if x % 2 == 0 {
+                return x;
+            }
+        }
+    }
+    return null;
+}
+println(first_even([1, 3, 4, 6]), first_even([1]));

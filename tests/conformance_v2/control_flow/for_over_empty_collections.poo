@@ -1,0 +1,9 @@
+poo empty_vec = [];
+poo empty_map = {};
+for x in empty_vec {
+    println(x);
+}
+for k in empty_map {
+    println(k);
+}
+println("done");

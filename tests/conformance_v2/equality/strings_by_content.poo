@@ -1,0 +1,2 @@
+poo a = "po" + "o";
+println(a == "poo", "a" != "b", "a" == "A");

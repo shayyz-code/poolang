@@ -1,0 +1,3 @@
+poo name = "other";
+poo m = {name: 1};
+println(m);

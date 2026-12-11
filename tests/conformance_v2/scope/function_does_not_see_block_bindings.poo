@@ -1,0 +1,7 @@
+if true {
+    poo hidden = 1;
+}
+poof f() {
+    println(hidden);
+}
+f();

@@ -1,0 +1,2 @@
+poo mut m = {};
+m.insert("k", 1);

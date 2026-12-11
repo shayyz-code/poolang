@@ -1,0 +1,3 @@
+use tools::search;
+println("start");
+poo hits = search({query: "x"});

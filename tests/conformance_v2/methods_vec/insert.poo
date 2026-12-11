@@ -1,0 +1,5 @@
+poo mut v = [1, 3];
+v.insert(1, 2);
+v.insert(3, 4);
+v.insert(0, 0);
+println(v);

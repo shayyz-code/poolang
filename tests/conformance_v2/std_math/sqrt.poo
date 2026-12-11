@@ -1,0 +1,2 @@
+use std::math::sqrt;
+println(sqrt(2.0), sqrt(0.25));

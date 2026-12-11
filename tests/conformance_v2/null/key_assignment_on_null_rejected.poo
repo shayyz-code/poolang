@@ -1,0 +1,2 @@
+poo mut x = null;
+x["k"] = 1;

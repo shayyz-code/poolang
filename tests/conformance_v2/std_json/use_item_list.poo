@@ -1,0 +1,2 @@
+use std::json::{parse, stringify};
+println(stringify(parse("[1, 2]")));

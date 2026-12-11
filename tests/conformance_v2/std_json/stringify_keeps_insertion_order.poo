@@ -1,0 +1,2 @@
+use std::json;
+println(json::stringify({z: 1, a: 2}));

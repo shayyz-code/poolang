@@ -1,0 +1,7 @@
+poof zero_first(mut v: vec[int]) -> vec[int] {
+    v[0] = 0;
+    return v;
+}
+poo a = [5, 6];
+poo b = zero_first(a);
+println(a, b);

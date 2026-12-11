@@ -1,0 +1,2 @@
+use std::math::floor;
+println(floor(3), type_of(floor(3)));

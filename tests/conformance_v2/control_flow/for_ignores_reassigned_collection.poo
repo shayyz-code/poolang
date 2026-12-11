@@ -1,0 +1,6 @@
+poo mut v = [1, 2];
+for x in v {
+    v = [];
+    println(x);
+}
+println(v);

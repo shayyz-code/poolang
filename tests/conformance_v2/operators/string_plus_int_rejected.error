@@ -1,0 +1,2 @@
+error[E0401]
+hint: convert explicitly: `n.to_str()`

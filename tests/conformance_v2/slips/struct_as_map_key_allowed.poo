@@ -1,0 +1,2 @@
+poo m = {struct: 1, impl: 2};
+println(m);

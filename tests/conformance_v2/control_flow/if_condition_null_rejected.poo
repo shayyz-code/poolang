@@ -1,0 +1,3 @@
+poo x = null;
+if x {
+}

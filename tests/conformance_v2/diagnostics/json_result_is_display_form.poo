@@ -1,0 +1,2 @@
+println("a");
+return [1, "b"];

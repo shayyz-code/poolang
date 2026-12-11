@@ -1,0 +1,3 @@
+poo a = 2.9;
+poo b = -2.9;
+println(a.to_int(), b.to_int());

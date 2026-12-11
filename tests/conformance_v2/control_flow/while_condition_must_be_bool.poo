@@ -1,0 +1,4 @@
+poo mut n = 3;
+while n {
+    n -= 1;
+}

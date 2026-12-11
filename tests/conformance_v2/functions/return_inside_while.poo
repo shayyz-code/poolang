@@ -1,0 +1,11 @@
+poof count_to(limit: int) -> int {
+    poo mut i = 0;
+    while true {
+        i += 1;
+        if i == limit {
+            return i;
+        }
+    }
+    return -1;
+}
+println(count_to(4));

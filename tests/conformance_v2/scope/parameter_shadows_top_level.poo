@@ -1,0 +1,5 @@
+poo x = 1;
+poof f(x: int) -> int {
+    return x * 10;
+}
+println(f(2), x);

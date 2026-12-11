@@ -1,0 +1,13 @@
+poof square(n: int) -> int {
+    return n * n;
+}
+poof negate(n: int) -> int {
+    return -n;
+}
+poof pick(name: str) -> any {
+    if name == "sq" {
+        return square;
+    }
+    return negate;
+}
+println(pick("sq")(3), pick("neg")(3));

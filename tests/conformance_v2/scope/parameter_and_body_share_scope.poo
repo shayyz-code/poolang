@@ -1,0 +1,3 @@
+poof f(a: int) {
+    poo a = 2;
+}

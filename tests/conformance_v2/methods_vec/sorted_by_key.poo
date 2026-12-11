@@ -1,0 +1,4 @@
+poof len_of(s: str) -> int {
+    return s.len();
+}
+println(["ccc", "a", "bb"].sorted_by(len_of));

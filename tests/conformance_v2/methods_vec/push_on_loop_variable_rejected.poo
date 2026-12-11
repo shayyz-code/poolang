@@ -1,0 +1,3 @@
+for row in [[1]] {
+    row.push(2);
+}

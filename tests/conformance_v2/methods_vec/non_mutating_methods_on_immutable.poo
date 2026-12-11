@@ -1,0 +1,2 @@
+poo v = [3, 1];
+println(v.sorted(), v.len(), v.reversed());

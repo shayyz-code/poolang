@@ -1,0 +1,12 @@
+poo results = [
+    {title: "intro", score: 0.42},
+    {title: "guide", score: 0.91},
+    {title: "faq", score: 0.77},
+];
+poo mut best = null;
+for r in results {
+    if best == null || r["score"] > best["score"] {
+        best = r;
+    }
+}
+println(best["title"], best["score"]);

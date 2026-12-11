@@ -1,0 +1,2 @@
+poo m = {map: 1, str: 2};
+println(m["map"], m["str"]);

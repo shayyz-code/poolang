@@ -1,0 +1,3 @@
+poo a = 1;
+poo A = 2;
+println(a, A);

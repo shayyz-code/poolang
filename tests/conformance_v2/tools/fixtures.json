@@ -1,0 +1,11 @@
+{
+  "tools::search": [{"title": "a", "score": 0.9}, {"title": "b", "score": 0.4}],
+  "tools::get_user": {"name": "Ada", "age": 36, "tags": ["admin"]},
+  "tools::fetch_orders": [
+    {"id": 1, "customer": "ada", "status": "paid", "amount": 120.5},
+    {"id": 2, "customer": "bob", "status": "paid", "amount": 80.0, "refunded": true},
+    {"id": 3, "customer": "ada", "status": "pending", "amount": 15.0},
+    {"id": 4, "customer": "cy", "status": "paid", "amount": 42.25, "refunded": false},
+    {"id": 5, "customer": "ada", "status": "paid", "amount": 9.5}
+  ]
+}

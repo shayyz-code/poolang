@@ -1,0 +1,7 @@
+poo mut x = 1;
+{
+    poo mut x = 10;
+    x += 1;
+    println(x);
+}
+println(x);

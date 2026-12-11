@@ -1,0 +1,2 @@
+poo m = {self: 1, Self: 2};
+println(m, m["self"]);

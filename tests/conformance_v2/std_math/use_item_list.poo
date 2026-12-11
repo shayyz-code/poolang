@@ -1,0 +1,2 @@
+use std::math::{sqrt, PI};
+println(sqrt(16.0), PI);

@@ -1,0 +1,3 @@
+poof f() {
+}
+println([f] == [1], [f] == [null]);

@@ -1,0 +1,5 @@
+if true {
+    poo type_of = "shadowed";
+    println(type_of);
+}
+println(type_of(1));

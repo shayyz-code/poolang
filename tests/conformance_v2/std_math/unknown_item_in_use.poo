@@ -1,0 +1,2 @@
+use std::math::nope;
+println("start");

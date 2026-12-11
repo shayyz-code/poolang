@@ -1,0 +1,8 @@
+poof f(a: int) {
+    if true {
+        poo a = 2;
+        println(a);
+    }
+    println(a);
+}
+f(1);

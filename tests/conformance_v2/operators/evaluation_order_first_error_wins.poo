@@ -1,0 +1,2 @@
+poo a = "evaluated";
+println([fail(a + " first"), fail(a + " second")]);

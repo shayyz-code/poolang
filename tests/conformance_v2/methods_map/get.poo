@@ -1,0 +1,2 @@
+poo m = {a: 1, n: null};
+println(m.get("a"), m.get("zz"), m.get("zz") ?? "fallback");

@@ -1,0 +1,26 @@
+use tools::fetch_orders;
+
+poof is_billable(order: map[str, any]) -> bool {
+    return order["status"] == "paid" && !(order.get("refunded") ?? false);
+}
+
+poo orders: vec[map[str, any]] = fetch_orders({region: "eu", limit: 100});
+poo mut totals: map[str, map[str, any]] = {};
+
+for order in orders.filter(is_billable) {
+    poo customer: str = order["customer"];
+    if !totals.has(customer) {
+        totals[customer] = {count: 0, amount: 0.0};
+    }
+    totals[customer]["count"] += 1;
+    totals[customer]["amount"] += order["amount"];
+}
+
+poo mut report = [];
+for customer in totals {
+    poo t = totals[customer];
+    println(customer, t["count"], t["amount"]);
+    report.push({customer: customer, orders: t["count"], total: t["amount"]});
+}
+
+return report;

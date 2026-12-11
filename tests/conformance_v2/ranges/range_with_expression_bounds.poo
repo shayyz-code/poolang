@@ -1,0 +1,4 @@
+poo n = 2;
+for i in n - 1..n + 2 {
+    println(i);
+}

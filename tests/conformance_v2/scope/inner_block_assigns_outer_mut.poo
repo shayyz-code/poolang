@@ -1,0 +1,5 @@
+poo mut total = 0;
+if true {
+    total = 5;
+}
+println(total);

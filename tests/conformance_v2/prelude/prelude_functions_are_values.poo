@@ -1,0 +1,3 @@
+poo p = println;
+p("via", "value");
+println(type_of(print), print, [type_of, fail]);

@@ -1,0 +1,7 @@
+poo r = 0..3;
+for i in r {
+    println(i);
+}
+for i in r {
+    println(i);
+}

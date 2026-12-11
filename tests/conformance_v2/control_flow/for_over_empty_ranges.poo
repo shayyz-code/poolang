@@ -1,0 +1,7 @@
+for n in 5..2 {
+    println(n);
+}
+for n in 3..3 {
+    println(n);
+}
+println("none");

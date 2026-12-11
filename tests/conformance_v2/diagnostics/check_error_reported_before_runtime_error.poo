@@ -1,0 +1,2 @@
+poo x = 1 / 0;
+println(y);

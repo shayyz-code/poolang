@@ -1,0 +1,3 @@
+poo items = null;
+for x in items {
+}

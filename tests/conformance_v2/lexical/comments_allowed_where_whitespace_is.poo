@@ -1,0 +1,2 @@
+poo /* name */ x /* eq */ = /* value */ 1 /* end */;
+println(x);

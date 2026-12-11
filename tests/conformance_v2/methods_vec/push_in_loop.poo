@@ -1,0 +1,5 @@
+poo mut squares = [];
+for i in 0..4 {
+    squares.push(i * i);
+}
+println(squares);

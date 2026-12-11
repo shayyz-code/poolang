@@ -1,0 +1,2 @@
+poo n = 1e19;
+println(n.to_int());

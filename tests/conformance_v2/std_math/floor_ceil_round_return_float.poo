@@ -1,0 +1,2 @@
+use std::math::{floor, ceil, round};
+println(floor(2.7), ceil(2.1), round(2.4), round(2.6), floor(-2.5));

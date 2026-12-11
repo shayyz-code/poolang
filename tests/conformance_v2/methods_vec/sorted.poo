@@ -1,0 +1,1 @@
+println([3, 1, 2].sorted(), ["b", "c", "a"].sorted(), [2.5, -1.0].sorted());

@@ -1,0 +1,4 @@
+poof f() -> int {
+    return "x";
+}
+println(f());

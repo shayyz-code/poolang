@@ -1,0 +1,6 @@
+poo mut total = 0;
+poof add(n: int) {
+    total = total + n;
+}
+println("start");
+add(1);

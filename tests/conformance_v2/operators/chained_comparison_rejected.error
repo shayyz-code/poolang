@@ -1,0 +1,2 @@
+error[E0207]
+hint: split it: `a < b && b < c`

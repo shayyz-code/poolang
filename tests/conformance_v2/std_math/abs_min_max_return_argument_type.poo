@@ -1,0 +1,2 @@
+use std::math::{abs, min, max};
+println(type_of(abs(-3)), type_of(abs(-3.0)), type_of(min(1, 2)), type_of(max(1.0, 2.0)));

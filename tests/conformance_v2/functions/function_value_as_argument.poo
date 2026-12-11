@@ -1,0 +1,7 @@
+poof apply(f: any, x: int) -> any {
+    return f(x);
+}
+poof square(n: int) -> int {
+    return n * n;
+}
+println(apply(square, 7));

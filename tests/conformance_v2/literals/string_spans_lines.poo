@@ -1,0 +1,3 @@
+poo s = "first
+second";
+println(s);

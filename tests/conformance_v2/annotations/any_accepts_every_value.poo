@@ -1,0 +1,5 @@
+poo mut a: any = 1;
+a = "s";
+a = [1];
+a = null;
+println(a);

@@ -1,0 +1,2 @@
+poo s = "日本"
+println(s);

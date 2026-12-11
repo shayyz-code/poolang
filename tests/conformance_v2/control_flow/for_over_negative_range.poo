@@ -1,0 +1,3 @@
+for n in -2..1 {
+    println(n);
+}

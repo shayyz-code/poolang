@@ -1,0 +1,2 @@
+poo m = {and: 1, "let": 2, class: 3};
+println(m, m["and"]);

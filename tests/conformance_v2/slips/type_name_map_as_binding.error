@@ -1,0 +1,2 @@
+error[E0306]
+hint: `map` names a type; pick another name

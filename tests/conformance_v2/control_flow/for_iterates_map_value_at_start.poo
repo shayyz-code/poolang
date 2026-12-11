@@ -1,0 +1,6 @@
+poo mut m = {a: 1};
+for k in m {
+    m["b"] = 2;
+    println(k);
+}
+println(m);

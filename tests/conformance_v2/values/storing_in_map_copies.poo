@@ -1,0 +1,4 @@
+poo v = [1];
+poo mut m = {v: v};
+m["v"][0] = 5;
+println(v, m);

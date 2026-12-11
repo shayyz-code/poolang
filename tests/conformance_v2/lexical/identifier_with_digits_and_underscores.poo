@@ -1,0 +1,2 @@
+poo _total_2 = 3;
+println(_total_2);

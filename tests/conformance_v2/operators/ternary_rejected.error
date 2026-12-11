@@ -1,0 +1,2 @@
+error[E0213]
+hint: use `if`/`else`

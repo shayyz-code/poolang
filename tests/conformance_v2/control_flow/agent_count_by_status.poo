@@ -1,0 +1,18 @@
+poo orders = [
+    {id: 1, status: "paid", amount: 30},
+    {id: 2, status: "open", amount: 15},
+    {id: 3, status: "paid", amount: 25},
+    {id: 4, status: "refunded", amount: 40},
+    {id: 5, status: "paid", amount: 10},
+];
+poo mut counts = {paid: 0, open: 0, refunded: 0};
+poo mut paid_total = 0;
+for order in orders {
+    counts[order["status"]] += 1;
+    if order["status"] == "paid" {
+        paid_total += order["amount"];
+    }
+}
+println(counts);
+println("paid total:", paid_total);
+return {counts: counts, paid_total: paid_total};

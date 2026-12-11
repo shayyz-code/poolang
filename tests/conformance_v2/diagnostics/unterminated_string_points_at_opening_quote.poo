@@ -1,0 +1,3 @@
+poo ok = 1;
+poo s = "abc;
+println(s);

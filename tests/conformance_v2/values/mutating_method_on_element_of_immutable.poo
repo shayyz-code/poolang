@@ -1,0 +1,2 @@
+poo m = {items: [1]};
+m["items"].push(2);

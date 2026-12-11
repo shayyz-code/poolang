@@ -1,0 +1,3 @@
+println("a");
+return 5;
+println("b");

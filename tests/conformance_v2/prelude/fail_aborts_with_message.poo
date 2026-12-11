@@ -1,0 +1,4 @@
+println("before");
+poo who = "user 42";
+fail("quota exceeded for " + who);
+println("after");

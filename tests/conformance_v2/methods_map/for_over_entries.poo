@@ -1,0 +1,4 @@
+poo config = {host: "local", port: 8080};
+for entry in config.entries() {
+    println(entry[0], entry[1]);
+}

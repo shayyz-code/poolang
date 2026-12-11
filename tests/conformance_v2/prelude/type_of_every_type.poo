@@ -1,0 +1,4 @@
+poof f() {
+}
+println(type_of(null), type_of(true), type_of(1), type_of(1.0), type_of("s"));
+println(type_of([]), type_of({}), type_of(0..1), type_of(f));

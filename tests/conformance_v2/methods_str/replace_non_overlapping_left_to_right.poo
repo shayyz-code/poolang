@@ -1,0 +1,1 @@
+println("aaaa".replace("aa", "b"), "aaa".replace("aa", "b"));

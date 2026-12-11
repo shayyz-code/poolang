@@ -1,0 +1,9 @@
+use std::json;
+poo text = '[{"sku": "A1", "qty": 2}, {"sku": "B2", "qty": 5}]';
+poo items = json::parse(text);
+poo mut total = 0;
+for item in items {
+    total += item["qty"];
+}
+println(total);
+println(json::stringify({total: total, count: 2}));

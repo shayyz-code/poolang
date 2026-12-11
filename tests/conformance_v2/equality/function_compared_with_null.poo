@@ -1,0 +1,4 @@
+poof f() {
+}
+poo g = f;
+println(f == null, null == f, g != null, print == null);

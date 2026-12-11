@@ -1,0 +1,5 @@
+poo mut items = [];
+poof add(x: int) {
+    items.push(x);
+}
+add(1);

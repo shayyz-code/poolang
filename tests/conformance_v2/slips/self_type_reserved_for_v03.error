@@ -1,0 +1,2 @@
+error[E0206]
+hint: structs are planned for v0.3; use a map such as `{x: 1.0, y: 2.0}`

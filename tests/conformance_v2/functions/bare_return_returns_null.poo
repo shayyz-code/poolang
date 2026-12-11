@@ -1,0 +1,8 @@
+poof early(n: int) {
+    if n > 0 {
+        return;
+    }
+    println("not positive");
+}
+println(early(1));
+early(0);

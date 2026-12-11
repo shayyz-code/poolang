@@ -1,0 +1,6 @@
+for i in 0..10 {
+    if i == 3 {
+        return i * 10;
+    }
+}
+println("unreachable");

@@ -1,0 +1,9 @@
+poof t(label: str, value: any) -> any {
+    println(label);
+    return value;
+}
+poof pair(a: str, b: str) -> str {
+    return a + b;
+}
+poo handlers = {pair: pair};
+println(handlers[t("callee", "pair")](t("first", "x"), t("second", "y")));

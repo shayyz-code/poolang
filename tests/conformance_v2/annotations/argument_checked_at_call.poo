@@ -1,0 +1,5 @@
+poof f(n: int) -> int {
+    return n;
+}
+println(f(1));
+println(f("1"));

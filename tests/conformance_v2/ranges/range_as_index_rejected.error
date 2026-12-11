@@ -1,0 +1,2 @@
+error[E0406]
+hint: use `v.slice(1, 3)`

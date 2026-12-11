@@ -1,0 +1,4 @@
+poof pair() -> vec[int] {
+    return [7, 8];
+}
+println(pair()[1]);

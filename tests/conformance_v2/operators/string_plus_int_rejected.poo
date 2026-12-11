@@ -1,0 +1,2 @@
+poo n = 3;
+println("n = " + n);

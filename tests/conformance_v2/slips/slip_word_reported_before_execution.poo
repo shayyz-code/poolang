@@ -1,0 +1,2 @@
+println("start");
+let x = 1;

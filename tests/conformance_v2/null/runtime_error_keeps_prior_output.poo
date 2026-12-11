@@ -1,0 +1,4 @@
+println("first");
+println("second");
+poo x = 1 / 0;
+println("never");

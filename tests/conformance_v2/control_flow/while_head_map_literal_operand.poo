@@ -1,0 +1,5 @@
+poo mut n = 0;
+while {k: n} != {k: 2} {
+    n += 1;
+}
+println(n);

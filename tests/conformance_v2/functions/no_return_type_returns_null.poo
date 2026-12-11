@@ -1,0 +1,5 @@
+poof greet(name: str) {
+    println("hello", name);
+}
+poo r = greet("Ada");
+println(r);

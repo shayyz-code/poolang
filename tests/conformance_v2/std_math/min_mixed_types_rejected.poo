@@ -1,0 +1,2 @@
+use std::math::min;
+println(min(1, 2.0));

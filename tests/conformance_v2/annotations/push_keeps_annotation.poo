@@ -1,0 +1,4 @@
+poo mut v: vec[int] = [1];
+v.push(2);
+println(v);
+v.push("3");

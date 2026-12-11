@@ -1,0 +1,9 @@
+poof check(n: int) {
+    if n < 0 {
+        fail("negative");
+    }
+}
+check(1);
+println("ok");
+check(-1);
+println("unreachable");

@@ -1,0 +1,5 @@
+poof get_limit() -> int {
+    return limit;
+}
+poo limit = 5;
+println(get_limit());

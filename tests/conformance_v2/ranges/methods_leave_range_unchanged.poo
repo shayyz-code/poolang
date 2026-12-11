@@ -1,0 +1,3 @@
+poo r = 0..4;
+poo s = r.step(2);
+println(r, s);

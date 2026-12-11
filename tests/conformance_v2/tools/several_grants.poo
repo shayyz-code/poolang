@@ -1,0 +1,2 @@
+use tools::{search, get_user};
+println(search({})[0]["title"], get_user({})["name"]);

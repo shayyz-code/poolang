@@ -1,0 +1,4 @@
+poo typed: vec[int] = [1];
+poo mut copy = typed;
+copy[0] = "a";
+println(typed, copy);

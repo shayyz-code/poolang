@@ -1,0 +1,5 @@
+poof total(v: vec[int]) -> int {
+    return 0;
+}
+println(total([1]));
+println(total([1, 2.5]));

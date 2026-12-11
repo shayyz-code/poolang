@@ -1,0 +1,8 @@
+poof down(n: int) -> int {
+    if n == 1 {
+        return 1;
+    }
+    return down(n - 1);
+}
+poo r = down(5);
+println(r);

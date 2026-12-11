@@ -1,0 +1,2 @@
+poo x = null;
+println(x == null, null == x, null != 0, 0 != null);

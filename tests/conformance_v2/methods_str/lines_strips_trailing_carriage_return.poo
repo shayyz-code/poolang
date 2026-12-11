@@ -1,0 +1,1 @@
+println("a\r\nb\r\n".lines(), "a\rb".lines());

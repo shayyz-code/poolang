@@ -1,0 +1,5 @@
+poof add(a: int, b: int) -> int {
+    return a + b;
+}
+poo f = 2.0;
+println("x".to_str(), f.to_str(), true.to_str(), [1, "a"].to_str(), {k: "v"}.to_str(), (0..3).to_str(), add.to_str());

@@ -1,0 +1,2 @@
+poo mut grid: vec[vec[int]] = [[0]];
+grid[0][0] = "x";

@@ -1,0 +1,3 @@
+poo m = {a: null};
+poo v = [null, 2];
+println(m["a"] ?? "default", v[0] ?? 0, v[1] ?? 0);

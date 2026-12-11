@@ -1,0 +1,3 @@
+poo v = [2, 1];
+poo s = v.sorted();
+println(v, s);
