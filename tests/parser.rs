@@ -904,7 +904,11 @@ fn spec_parser_different_levels_and_parentheses_are_not_chains() {
 fn spec_parser_rejects_the_ternary_operator() {
     let error = fails("poo x = ok ? 1 : 2;", codes::TERNARY_OPERATOR, "?");
 
-    assert!(hint(&error).contains("if"), "{}", hint(&error));
+    // §4.1 gives the hint "use `if`/`else`"; an example may follow.
+    assert_eq!(
+        hint(&error),
+        "use `if`/`else`, such as `poo mut y = b; if c { y = a; }`"
+    );
     fails("return a?.b;", codes::TERNARY_OPERATOR, "?");
 }
 
