@@ -1,0 +1,1026 @@
+<!DOCTYPE HTML>
+<html lang="en" class="sidebar-visible no-js oranda-dark">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Language (v0.2) - The PooLang Book</title>
+
+
+        <!-- Custom HTML head -->
+        
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff" />
+
+        <link rel="icon" href="../favicon.svg">
+        <link rel="shortcut icon" href="../favicon.png">
+        <link rel="stylesheet" href="../css/variables.css">
+        <link rel="stylesheet" href="../css/general.css">
+        <link rel="stylesheet" href="../css/chrome.css">
+        <link rel="stylesheet" href="../css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" href="../highlight.css">
+        <link rel="stylesheet" href="../tomorrow-night.css">
+        <link rel="stylesheet" href="../ayu-highlight.css">
+        <link rel="stylesheet" href="../oranda-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+
+    </head>
+    <body>
+    <div id="body-container">
+        <!-- Provide site root to javascript -->
+        <script>
+            var path_to_root = "../";
+            var default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "oranda-dark" : "oranda-dark";
+        </script>
+
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                var theme = localStorage.getItem('orandamdbook-theme');
+                var sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('orandamdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            var theme;
+            try { theme = localStorage.getItem('orandamdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            var html = document.querySelector('html');
+            html.classList.remove('no-js')
+            html.classList.remove('oranda-dark')
+            html.classList.add(theme);
+            html.classList.add('js');
+        </script>
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            var html = document.querySelector('html');
+            var sidebar = 'hidden';
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            }
+            html.classList.remove('sidebar-visible');
+            html.classList.add("sidebar-" + sidebar);
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <div class="sidebar-scrollbox">
+                <ol class="chapter"><li class="chapter-item expanded affix "><a href="../introduction.html">Introduction</a></li><li class="chapter-item expanded "><div><strong aria-hidden="true">1.</strong> Reference</div></li><li><ol class="section"><li class="chapter-item expanded "><a href="../reference/language.html" class="active"><strong aria-hidden="true">1.1.</strong> Language (v0.2)</a></li></ol></li></ol>
+            </div>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle"></div>
+        </nav>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky bordered">
+                    <div class="left-buttons">
+                        <button id="sidebar-toggle" class="icon-button" type="button" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </button>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="oranda-dark">Axo Dark</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="oranda-light">Axo Light</button></li>
+
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search. (Shortkey: s)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="S" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">The PooLang Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="poolang-v02-language-reference"><a class="header" href="#poolang-v02-language-reference">PooLang v0.2 Language Reference</a></h1>
+<blockquote>
+<p>[!IMPORTANT]
+<strong>This is the v0.2 contract.</strong> The v0.2 core (<a href="https://github.com/shayyz-code/poolang/milestone/10">M2</a>)
+and its features (<a href="https://github.com/shayyz-code/poolang/milestone/11">M3</a>)
+implement this page, and the conformance corpus in <code>tests/conformance/</code> turns
+each rule into an executable case. The released v0.1.11 interpreter does
+<strong>not</strong> accept this syntax; see <a href="#13-changes-from-v01">Changes from v0.1</a>.
+A change to the language changes this page first, through a
+<code>language-change</code> issue.</p>
+</blockquote>
+<p>PooLang is a sandboxed scripting language for AI agents. An LLM writes the
+script and a host program runs it. The host grants tools, sets budgets, and
+gets back either a result or a diagnostic the model can act on. Execution is
+deterministic and the interpreter never panics on any input.</p>
+<p><strong>Design rule.</strong> Use conventional syntax that LLMs already write correctly, and
+keep one canonical form per construct. Mistakes that models predictably make
+(<code>let</code>, <code>elif</code>, <code>and</code>, <code>x++</code>, …) are not accepted as aliases. They produce a
+diagnostic with a fix hint instead.</p>
+<p><strong>Value rule.</strong> Every value behaves like a value. Assigning or passing a <code>vec</code>
+or <code>map</code> gives the receiver its own copy (copy-on-write makes this cheap), so
+changing one binding never changes another. There is no aliasing and no cyclic
+data.</p>
+<p>The words <strong>must</strong>, <strong>must not</strong>, <strong>error</strong> and <strong>may</strong> are normative. "Error
+E0Nxx" means a diagnostic in that <a href="#11-diagnostics">code range</a>; the exact
+sub-codes are listed in <code>src/diag.rs</code>.</p>
+<h2 id="1-lexical-structure"><a class="header" href="#1-lexical-structure">1. Lexical structure</a></h2>
+<h3 id="11-source-text"><a class="header" href="#11-source-text">1.1 Source text</a></h3>
+<ul>
+<li>Source is UTF-8. A leading byte-order mark is ignored. A file that is not
+valid UTF-8 is rejected with E08xx before lexing, and so is a source of
+4294967295 bytes (just under 4 GiB) or more.</li>
+<li>Line terminators are <code>\n</code> and <code>\r\n</code>. Whitespace is space, tab, CR and LF.
+Any other character outside a string or comment that is not part of a token
+(including other Unicode whitespace) is error E01xx.</li>
+<li>Line and column numbers are 1-based. Columns count Unicode scalar values.</li>
+</ul>
+<h3 id="12-comments"><a class="header" href="#12-comments">1.2 Comments</a></h3>
+<pre><code class="language-text">// line comment, runs to the end of the line
+/* block comment,
+   may span lines */
+</code></pre>
+<p>Block comments do not nest: the first <code>*/</code> closes the comment. An unterminated
+block comment is E01xx. Comments are allowed anywhere whitespace is.</p>
+<h3 id="13-identifiers"><a class="header" href="#13-identifiers">1.3 Identifiers</a></h3>
+<pre><code class="language-ebnf">identifier = ( letter | "_" ) { letter | digit | "_" } ;
+letter     = "A" … "Z" | "a" … "z" ;
+digit      = "0" … "9" ;
+</code></pre>
+<p>Identifiers are ASCII only and case-sensitive. A non-ASCII letter in an
+identifier is E01xx with a hint to use ASCII. <code>_</code> alone is a valid identifier.
+By convention, bindings and functions use <code>snake_case</code>; this is not enforced.</p>
+<h3 id="14-keywords"><a class="header" href="#14-keywords">1.4 Keywords</a></h3>
+<p>These words are reserved and must not be used as identifiers:</p>
+<pre><code class="language-text">poo  poof  mut  if  else  while  for  in  break  continue  return
+use  true  false  null  struct  impl  self  Self
+</code></pre>
+<p><code>struct</code>, <code>impl</code>, <code>self</code> and <code>Self</code> are reserved for structs, which are planned
+for v0.3. Using any of them in v0.2 is E02xx with the hint "structs are planned
+for v0.3; use a map such as <code>{x: 1.0, y: 2.0}</code>".</p>
+<h3 id="15-reserved-slip-words"><a class="header" href="#15-reserved-slip-words">1.5 Reserved slip words</a></h3>
+<p>These words are not part of the language. They are reserved so that the
+predictable mistake gets a precise diagnostic (E02xx) with a fix hint, instead
+of a confusing "unknown name" error later.</p>
+<div class="table-wrapper"><table><thead><tr><th>Word</th><th>Hint</th></tr></thead><tbody>
+<tr><td><code>let</code>, <code>var</code>, <code>const</code></td><td>write <code>poo x = ...;</code> (add <code>mut</code> to reassign: <code>poo mut x = ...;</code>)</td></tr>
+<tr><td><code>fn</code>, <code>def</code>, <code>func</code>, <code>function</code>, <code>lambda</code></td><td>declare functions with <code>poof name(a: T) -&gt; R { ... }</code></td></tr>
+<tr><td><code>elif</code></td><td>write <code>else if</code></td></tr>
+<tr><td><code>and</code></td><td>use <code>&amp;&amp;</code></td></tr>
+<tr><td><code>or</code></td><td>use <code>||</code></td></tr>
+<tr><td><code>not</code></td><td>use <code>!</code></td></tr>
+<tr><td><code>None</code>, <code>nil</code>, <code>undefined</code></td><td>use <code>null</code></td></tr>
+<tr><td><code>True</code>, <code>False</code></td><td>use <code>true</code> / <code>false</code></td></tr>
+<tr><td><code>class</code></td><td>v0.2 has no classes; use a map such as <code>{x: 1.0, y: 2.0}</code></td></tr>
+<tr><td><code>import</code>, <code>from</code></td><td>write <code>use std::module::{a, b};</code></td></tr>
+<tr><td><code>match</code>, <code>switch</code></td><td>use <code>if</code> / <code>else if</code> chains</td></tr>
+<tr><td><code>loop</code></td><td>write <code>while true { ... }</code></td></tr>
+<tr><td><code>try</code>, <code>catch</code>, <code>throw</code>, <code>raise</code></td><td>v0.2 has no exceptions; use <code>fail("message")</code> to abort</td></tr>
+<tr><td><code>pub</code></td><td>v0.2 has no visibility modifiers; remove <code>pub</code></td></tr>
+<tr><td><code>trait</code>, <code>inherits</code></td><td>v0.2 has no traits or inheritance</td></tr>
+<tr><td><code>step</code></td><td>write <code>(a..b).step(n)</code></td></tr>
+<tr><td><code>otherwise</code></td><td>use <code>??</code></td></tr>
+</tbody></table>
+</div>
+<p>Slip words are only reserved as identifiers. They may appear as map keys
+(<code>{"and": 1}</code>, <code>{and: 1}</code>), inside strings and comments, and as method names
+after <code>.</code>.</p>
+<h3 id="16-reserved-type-names"><a class="header" href="#16-reserved-type-names">1.6 Reserved type names</a></h3>
+<p><code>int</code>, <code>float</code>, <code>bool</code>, <code>str</code>, <code>vec</code>, <code>map</code>, <code>any</code> and <code>range</code> name types.
+They are not keywords, but they must not be declared as a binding, parameter
+or function name (E03xx, hint "<code>map</code> names a type; pick another name"). They
+may be used as map keys and method names.</p>
+<p>In type position, the slip type names <code>string</code>, <code>char</code>, <code>void</code>, <code>i64</code>, <code>f64</code>,
+<code>list</code>, <code>dict</code> and <code>array</code> produce E02xx with hints (<code>str</code>, <code>str</code>, omit the
+return type, <code>int</code>, <code>float</code>, <code>vec[T]</code>, <code>map[str, V]</code>, <code>vec[T]</code>).</p>
+<h3 id="17-integer-literals"><a class="header" href="#17-integer-literals">1.7 Integer literals</a></h3>
+<pre><code class="language-ebnf">int_lit       = "0" | nonzero_digit { [ "_" ] digit } ;
+nonzero_digit = "1" … "9" ;
+</code></pre>
+<ul>
+<li>Decimal only. No hex, octal or binary literals in v0.2.</li>
+<li><code>_</code> separators are allowed between digits: <code>1_000_000</code>. A separator must not
+be leading, trailing or doubled.</li>
+<li>Leading zeros are an error (<code>007</code>, E01xx) to avoid octal confusion.</li>
+<li>Integer literals have type <code>int</code> (i64). A literal larger than
+<code>9223372036854775807</code> is E01xx. Because <code>-</code> is a unary operator,
+<code>i64::MIN</code> cannot be written as a literal; use <code>std::math::INT_MIN</code>.</li>
+</ul>
+<h3 id="18-float-literals"><a class="header" href="#18-float-literals">1.8 Float literals</a></h3>
+<pre><code class="language-ebnf">float_lit = int_lit "." digits [ exponent ]
+          | int_lit exponent ;
+exponent  = ( "e" | "E" ) [ "+" | "-" ] digits ;
+digits    = digit { [ "_" ] digit } ;
+</code></pre>
+<ul>
+<li>A <code>.</code> must have a digit on both sides: <code>1.0</code> and <code>0.5</code> are valid; <code>1.</code> and
+<code>.5</code> are E01xx with a hint (<code>1.0</code>, <code>0.5</code>).</li>
+<li>An integer followed by <code>.</code> and a letter or <code>_</code> is a method call, not a float:
+<code>1.to_float()</code> is <code>1</code>, <code>.</code>, <code>to_float</code>, <code>(</code>, <code>)</code>.</li>
+<li><code>1e3</code>, <code>2.5E-4</code> and <code>1_000.5</code> are floats.</li>
+<li><code>1..5</code> lexes as <code>1</code>, <code>..</code>, <code>5</code> (a range), not as a float.</li>
+<li>Float literals have type <code>float</code> (IEEE 754 binary64).</li>
+<li>A float literal that overflows to infinity, such as <code>1e999</code>, is E01xx with a
+hint giving the largest finite <code>float</code>, <code>1.7976931348623157e308</code>. A literal
+too small to represent rounds to <code>0.0</code>: <code>1e-999</code> is <code>0.0</code>.</li>
+</ul>
+<h3 id="19-string-literals"><a class="header" href="#19-string-literals">1.9 String literals</a></h3>
+<p>Strings use double quotes <code>"..."</code> or single quotes <code>'...'</code>. Both produce a
+<code>str</code>; there is no <code>char</code> type. A string may span lines; the line break is part
+of the value.</p>
+<div class="table-wrapper"><table><thead><tr><th>Escape</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>\n</code> <code>\t</code> <code>\r</code></td><td>newline, tab, carriage return</td></tr>
+<tr><td><code>\\</code> <code>\"</code> <code>\'</code> <code>\/</code></td><td>literal <code>\</code>, <code>"</code>, <code>'</code>, <code>/</code></td></tr>
+<tr><td><code>\0</code> <code>\b</code> <code>\f</code></td><td>NUL, backspace, form feed</td></tr>
+<tr><td><code>\u{X…}</code></td><td>Unicode scalar, 1–6 hex digits</td></tr>
+<tr><td><code>\uXXXX</code></td><td>JSON form, exactly 4 hex digits; a surrogate pair written as two <code>\uXXXX</code> escapes is combined</td></tr>
+</tbody></table>
+</div>
+<p>Any other escape, a lone surrogate, or a code point above <code>U+10FFFF</code> is E01xx.
+An unterminated string is E01xx and the span points at the opening quote.</p>
+<h3 id="110-punctuation-and-operators"><a class="header" href="#110-punctuation-and-operators">1.10 Punctuation and operators</a></h3>
+<pre><code class="language-text">(  )  [  ]  {  }  ,  ;  :  ::  .  ..  -&gt;  ?
+=  +=  -=  *=  /=  %=
++  -  *  /  %  !  &amp;&amp;  ||  ??
+==  !=  &lt;  &lt;=  &gt;  &gt;=
+</code></pre>
+<p>Tokens are formed by longest match. <code>++</code>, <code>--</code>, <code>**</code>, <code>===</code>, <code>!==</code>, <code>=&gt;</code>,
+<code>&lt;:</code>, <code>&gt;&gt;</code>, <code>..=</code> and <code>...</code> are not tokens; each produces E02xx with a hint
+(<code>x += 1</code>, <code>x -= 1</code>, <code>std::math::pow</code>, <code>==</code>, <code>!=</code>, "declare a named function
+with <code>poof</code>", <code>=</code>, <code>-&gt;</code>, <code>a..(b + 1)</code>, <code>a..b</code>).</p>
+<p>A closing <code>)</code>, <code>]</code> or <code>}</code> with no matching opening delimiter is E02xx.</p>
+<h2 id="2-types"><a class="header" href="#2-types">2. Types</a></h2>
+<div class="table-wrapper"><table><thead><tr><th>Type</th><th>Values</th><th>Notes</th></tr></thead><tbody>
+<tr><td><code>int</code></td><td>64-bit signed integers</td><td>Overflow is a runtime error (E04xx), never wraparound.</td></tr>
+<tr><td><code>float</code></td><td>IEEE 754 binary64</td><td>Follows IEEE semantics, including <code>inf</code> and <code>NaN</code>.</td></tr>
+<tr><td><code>bool</code></td><td><code>true</code>, <code>false</code></td><td></td></tr>
+<tr><td><code>str</code></td><td>immutable Unicode text</td><td><code>.len()</code> counts Unicode scalar values (chars), not bytes.</td></tr>
+<tr><td><code>null</code></td><td><code>null</code></td><td>The only value of type <code>null</code>.</td></tr>
+<tr><td><code>vec[T]</code></td><td>ordered, growable list</td><td>A value: see the value rule above.</td></tr>
+<tr><td><code>map[str, V]</code></td><td>insertion-ordered string-keyed map</td><td>A value. Keys must be <code>str</code> in v0.2.</td></tr>
+<tr><td><code>range</code></td><td>integer range from <code>a..b</code></td><td>Iterable; see <a href="#44-ranges">§4.4</a>.</td></tr>
+<tr><td>function</td><td>a named <code>poof</code></td><td>Callable and passable; see <a href="#7-functions">§7</a>. There is no function type annotation; use <code>any</code>.</td></tr>
+<tr><td><code>any</code></td><td>any value, including <code>null</code></td><td>Disables the runtime check for that annotation.</td></tr>
+<tr><td><code>T?</code></td><td><code>T</code> or <code>null</code></td><td>Plain <code>T</code> never accepts <code>null</code>.</td></tr>
+</tbody></table>
+</div>
+<ul>
+<li><strong>No implicit conversions.</strong> <code>1 + 1.0</code> is E04xx with the hint
+"convert explicitly: <code>x.to_float()</code>". Conversions are explicit methods:
+<code>int.to_float()</code>, <code>float.to_int()</code> (truncates toward zero; E04xx if the value
+is non-finite or out of range), <code>x.to_str()</code> on any value, and
+<code>str.to_int()</code> and <code>str.to_float()</code> (E04xx if the text does not parse).</li>
+<li><code>vec</code> and <code>map</code> must always be parameterized in annotations: <code>vec[any]</code>, not
+<code>vec</code>. A bare <code>vec</code> or <code>map</code> in type position is E02xx with the hint
+"write <code>vec[any]</code>" or "write <code>map[str, any]</code>".</li>
+<li><code>map[int, V]</code> (any key type other than <code>str</code>) is E03xx.</li>
+<li><strong>Value semantics.</strong> <code>poo b = a;</code> and passing <code>a</code> to a function give the
+receiver an independent value. Changing <code>b</code> (or the parameter) never changes
+<code>a</code>. The implementation shares storage until one side changes it.</li>
+</ul>
+<h2 id="3-bindings"><a class="header" href="#3-bindings">3. Bindings</a></h2>
+<pre><code class="language-text">poo name = expr;            // immutable binding
+poo mut count = 0;          // mutable binding
+poo limit: int = 10;        // annotated
+poo mut best: float? = null;
+</code></pre>
+<ul>
+<li>Every binding must be initialized.</li>
+<li>An annotation is checked at runtime when the binding is initialized and on
+every later assignment. A mismatch is E04xx naming the expected and actual
+types.</li>
+<li>An annotation is an invariant of the binding. Every element or key
+assignment and every mutating method call must keep it too (the same E04xx
+otherwise).</li>
+<li><code>vec[T]</code> and <code>map[str, V]</code> are checked deeply, on every element. An element
+assignment or <code>push</code> checks only the new value against the element type.</li>
+<li>An unannotated binding accepts any value on reassignment. Type checks apply
+only where there is an annotation.</li>
+<li>Reassignment <code>name = expr;</code> is allowed only if <code>name</code> was declared <code>mut</code>.
+Otherwise E03xx with the hint "declare it as <code>poo mut name = ...</code>".
+Assigning to an undeclared name is E03xx with the hint "declare it with
+<code>poo name = ...</code>".</li>
+<li><strong>Compound assignment</strong> <code>+= -= *= /= %=</code> is shorthand for
+<code>x = x op y</code> and follows the same rules, except that the target's index
+expressions are evaluated once: <code>m[k()] += f()</code> calls <code>k</code> once, then <code>f</code>.
+Assignment is a statement, not an expression; <code>poo a = b = 1;</code> is E02xx.</li>
+<li><strong>Changing part of a value.</strong> Assigning to an element or key
+(<code>v[0] = 1;</code>, <code>m["k"] = 1;</code>, <code>m["a"]["b"] += 1;</code>) and calling a mutating
+method (<code>v.push(x)</code>, <code>m.remove(k)</code>, …; see <a href="#72-built-in-methods">§7.2</a>) are
+allowed only on a <code>mut</code> binding (E03xx otherwise). Because of the value rule,
+only that binding sees the change. <code>mut</code> therefore means the whole value may
+change, however deeply nested.</li>
+</ul>
+<h3 id="31-scope"><a class="header" href="#31-scope">3.1 Scope</a></h3>
+<ul>
+<li>Scoping is lexical. Every <code>{ ... }</code> block opens a new scope; function bodies
+and loop bodies are blocks.</li>
+<li>Declaring a name that already exists <strong>in the same scope</strong> is E03xx.
+Parameters are in the same scope as the top level of the function body.</li>
+<li>Declaring a name that exists in an <strong>enclosing</strong> scope shadows it until the
+end of the inner block.</li>
+<li>A name refers to the nearest binding declared before it in an enclosing
+scope. A name with no such binding is E03xx ("<code>x</code> is not declared").</li>
+<li><code>poof</code> declarations are hoisted to the top of the script, so functions may
+call each other regardless of order.</li>
+<li>A function body sees its own parameters and locals, every top-level binding
+of the script (wherever it is declared) and the other functions. It may
+<strong>read</strong> top-level bindings (their value at the time of the read) but must
+not assign to them or change them (E03xx with the hint "return the new value
+and assign it at the top level"). Reading a top-level binding that the script
+has not initialized yet is E04xx ("used before initialization"). There are
+no closures in v0.2.</li>
+</ul>
+<h2 id="4-expressions"><a class="header" href="#4-expressions">4. Expressions</a></h2>
+<h3 id="41-operator-precedence"><a class="header" href="#41-operator-precedence">4.1 Operator precedence</a></h3>
+<p>From lowest to highest. All binary operators are left-associative except
+where noted.</p>
+<div class="table-wrapper"><table><thead><tr><th>Level</th><th>Operators</th><th>Operand types</th><th>Notes</th></tr></thead><tbody>
+<tr><td>1</td><td><code>??</code></td><td>any</td><td><code>a ?? b</code> is <code>a</code> unless <code>a</code> is <code>null</code>; <code>b</code> is evaluated only if needed.</td></tr>
+<tr><td>2</td><td><code>||</code></td><td><code>bool</code></td><td>Short-circuits.</td></tr>
+<tr><td>3</td><td><code>&amp;&amp;</code></td><td><code>bool</code></td><td>Short-circuits.</td></tr>
+<tr><td>4</td><td><code>==</code> <code>!=</code></td><td>see <a href="#43-equality">§4.3</a></td><td>Non-associative.</td></tr>
+<tr><td>5</td><td><code>&lt;</code> <code>&lt;=</code> <code>&gt;</code> <code>&gt;=</code></td><td><code>int</code>/<code>int</code>, <code>float</code>/<code>float</code>, <code>str</code>/<code>str</code></td><td>Non-associative. Strings compare by code point.</td></tr>
+<tr><td>6</td><td><code>..</code></td><td><code>int</code>/<code>int</code></td><td>Non-associative. Produces a <code>range</code>.</td></tr>
+<tr><td>7</td><td><code>+</code> <code>-</code></td><td><code>int</code>, <code>float</code>; <code>+</code> also on <code>str</code>/<code>str</code></td><td><code>+</code> on two <code>str</code> concatenates.</td></tr>
+<tr><td>8</td><td><code>*</code> <code>/</code> <code>%</code></td><td><code>int</code>, <code>float</code></td><td>See <a href="#42-arithmetic">§4.2</a>.</td></tr>
+<tr><td>9</td><td>unary <code>!</code> <code>-</code></td><td><code>!</code> on <code>bool</code>; <code>-</code> on <code>int</code>, <code>float</code></td><td>Prefix, right-associative.</td></tr>
+<tr><td>10</td><td>call <code>f(...)</code>, index <code>a[i]</code>, method <code>a.m(...)</code>, path <code>a::b</code></td><td></td><td>Postfix, left to right.</td></tr>
+</tbody></table>
+</div>
+<ul>
+<li>Chaining a non-associative operator (<code>a &lt; b &lt; c</code>, <code>a == b == c</code>,
+<code>a..b..c</code>) is E02xx with the hint "split it: <code>a &lt; b &amp;&amp; b &lt; c</code>".</li>
+<li><code>&amp;&amp;</code> and <code>||</code> require <code>bool</code> operands (E04xx otherwise). There is no
+truthiness.</li>
+<li>Parentheses group as usual.</li>
+<li><strong>Evaluation order</strong> is left to right as written: operands, call arguments,
+collection elements and map entries. An assignment target's index
+expressions are evaluated before the right-hand side, so <code>v[i()] = f();</code>
+calls <code>i</code> before <code>f</code>. <code>&amp;&amp;</code>, <code>||</code> and <code>??</code> short-circuit.</li>
+<li>There is no ternary <code>? :</code>. It is E02xx with the hint "use <code>if</code>/<code>else</code>".</li>
+</ul>
+<h3 id="42-arithmetic"><a class="header" href="#42-arithmetic">4.2 Arithmetic</a></h3>
+<ul>
+<li>Both operands must have the same numeric type (E04xx otherwise).</li>
+<li><code>int</code> <code>/</code> truncates toward zero. <code>int</code> <code>%</code> takes the sign of the dividend.
+Integer division or remainder by zero is E04xx.</li>
+<li>Any <code>int</code> result outside the i64 range (including <code>-INT_MIN</code> and
+<code>INT_MIN / -1</code>) is E04xx.</li>
+<li><code>float</code> arithmetic follows IEEE 754: <code>1.0 / 0.0</code> is <code>inf</code>, <code>0.0 / 0.0</code> is
+<code>NaN</code>.</li>
+<li><code>float</code> <code>%</code> is the truncated remainder and, like <code>int</code> <code>%</code>, takes the sign
+of the dividend: <code>7.5 % 2.0</code> is <code>1.5</code>, <code>-7.5 % 2.0</code> is <code>-1.5</code>, and
+<code>x % 0.0</code> is <code>NaN</code>.</li>
+<li><code>str + str</code> concatenates. <code>str + int</code> is E04xx with the hint
+"convert explicitly: <code>n.to_str()</code>".</li>
+</ul>
+<h3 id="43-equality"><a class="header" href="#43-equality">4.3 Equality</a></h3>
+<ul>
+<li><code>==</code> and <code>!=</code> compare values of the same type: numbers and booleans by value,
+strings by content, <code>vec</code> element by element, <code>map</code> by key set and values
+(key order does not matter), ranges by start, end, step and direction.</li>
+<li>Any value may be compared with <code>null</code>, including a function. <code>x == null</code> is
+<code>true</code> only when <code>x</code> is <code>null</code>, so <code>f == null</code> is <code>false</code>.</li>
+<li>Comparing two non-null values of different types (<code>1 == 1.0</code>, <code>"1" == 1</code>)
+is E04xx with a conversion hint. This catches a common LLM bug instead of
+silently returning <code>false</code>.</li>
+<li>The same-type rule applies only to the two operands of <code>==</code> and <code>!=</code>. Inside
+collections, elements of different types are simply unequal:
+<code>[1] == [1.0]</code> is <code>false</code>.</li>
+<li>Comparing a function value is E04xx, at any depth: when either operand of
+<code>==</code> or <code>!=</code> is a function or contains one, and neither is <code>null</code>, the
+comparison is an error whatever the other elements are. <code>[1, f] == [2, f]</code>
+is an error too.</li>
+<li><code>NaN == NaN</code> is <code>false</code>, as in IEEE 754.</li>
+</ul>
+<h3 id="44-ranges"><a class="header" href="#44-ranges">4.4 Ranges</a></h3>
+<ul>
+<li><code>a..b</code> is an expression of type <code>range</code> over the integers
+<code>a, a+1, …, b-1</code>. It is half-open; <code>..=</code> is E02xx with the hint
+"write <code>a..(b + 1)</code>".</li>
+<li>If <code>a &gt;= b</code> the range is empty.</li>
+<li>Ranges are iterable and have the methods in <a href="#72-built-in-methods">§7.2</a>:
+<code>.step(n)</code> (<code>n &gt; 0</code>, else E04xx), <code>.rev()</code>, <code>.len()</code>, <code>.contains(i)</code> and
+<code>.to_vec()</code>.</li>
+<li>Ranges cannot index or slice: <code>v[1..3]</code> is E04xx with the hint
+"use <code>v.slice(1, 3)</code>".</li>
+</ul>
+<h3 id="45-indexing-methods-and-paths"><a class="header" href="#45-indexing-methods-and-paths">4.5 Indexing, methods and paths</a></h3>
+<ul>
+<li><code>v[i]</code> on a <code>vec</code> requires an <code>int</code> index with <code>0 &lt;= i &lt; v.len()</code>. Anything
+else is E04xx. Negative indices are not supported. <code>v.get(i)</code> returns <code>null</code>
+when out of range.</li>
+<li><code>m[k]</code> on a <code>map</code> requires a <code>str</code> key that exists (E04xx otherwise, naming
+the missing key). <code>m.get(k)</code> returns <code>null</code> for a missing key, so the
+idiomatic default is <code>m.get(k) ?? fallback</code>.</li>
+<li>Strings cannot be indexed; use <code>s.chars()[i]</code> (E04xx hint).</li>
+<li><code>a.m(...)</code> always calls a built-in method. <code>a.name</code> without a call is E04xx;
+on a map the hint is "maps use <code>m["name"]</code>".</li>
+<li><code>a::b</code> names an item <code>b</code> of a module, such as <code>std::math::sqrt</code> or
+<code>tools::search</code>.</li>
+</ul>
+<h2 id="5-literals"><a class="header" href="#5-literals">5. Literals</a></h2>
+<pre><code class="language-text">42   3.14   1e-3   "text"   'text'   true   false   null
+[1, 2, 3]                          // vec
+[]                                 // empty vec
+{"name": "Ada", "age": 36}         // map
+{name: "Ada", age: 36}             // same map: bare keys are str keys
+{}                                 // empty map (in expression position)
+</code></pre>
+<ul>
+<li>Trailing commas are allowed in every comma-separated list: literals,
+parameters, arguments and <code>use</code> lists.</li>
+<li>Map keys are either string literals or bare identifiers. A bare identifier
+key is the string of its name; it is never evaluated as a variable. Keys may
+be any identifier, including keywords and slip words (<code>{if: 1}</code>).</li>
+<li>A duplicate key in one map literal is E02xx.</li>
+<li>Because of the above, every JSON document is a valid PooLang expression, with
+one exception: JSON objects with duplicate keys are rejected.</li>
+<li><code>{</code> at the start of a statement always opens a block, never a map. In
+expression position <code>{</code> always starts a map.</li>
+</ul>
+<h2 id="6-statements-and-control-flow"><a class="header" href="#6-statements-and-control-flow">6. Statements and control flow</a></h2>
+<p>A script is a sequence of statements executed top to bottom.</p>
+<ul>
+<li><strong>Semicolons are required</strong> after bindings, assignments, expression
+statements, <code>return</code>, <code>break</code>, <code>continue</code> and <code>use</code>. They are not written
+after block statements (<code>if</code>, <code>while</code>, <code>for</code>, <code>poof</code>). A missing semicolon is
+E02xx with the hint "add <code>;</code>" pointing just after the statement.</li>
+<li><strong>Blocks</strong> <code>{ ... }</code> introduce a scope.</li>
+</ul>
+<pre><code class="language-text">if score &gt;= 90 {
+    println("A");
+} else if score &gt;= 75 {
+    println("B");
+} else {
+    println("C");
+}
+
+poo mut i = 0;
+while i &lt; 10 {
+    i += 1;
+    if i % 2 == 0 { continue; }
+    if i &gt; 7 { break; }
+}
+
+for n in 0..5 { println(n); }
+for n in (0..10).step(2) { println(n); }
+for item in items { println(item); }
+for key in config { println(key, config[key]); }
+for entry in config.entries() { println(entry[0], entry[1]); }
+</code></pre>
+<ul>
+<li><code>if</code> and <code>while</code> conditions must be <code>bool</code> (E04xx with the hint "compare
+explicitly, e.g. <code>x != null</code> or <code>v.len() &gt; 0</code>"). Braces are required; there
+is no single-statement form. <code>if</code> is a statement, not an expression.</li>
+<li><code>for x in e</code> accepts a <code>vec</code> (elements), a <code>range</code> (integers) or a <code>map</code>
+(keys in insertion order). Anything else is E04xx. Use <code>m.values()</code> or
+<code>m.entries()</code> for values or <code>[key, value]</code> pairs. There is no destructuring
+in v0.2.</li>
+<li>In the head of <code>if</code>, <code>while</code> and <code>for</code>, a <code>{</code> that begins an operand starts
+a map literal. The body is the first <code>{</code> after a complete expression, so
+<code>for k in {} {}</code> iterates an empty map.</li>
+<li>The loop variable is a fresh immutable binding on each iteration.</li>
+<li><code>for</code> iterates over the value the collection had when the loop started.
+Changing the collection inside the loop does not affect the iteration.</li>
+<li><code>break</code> and <code>continue</code> apply to the innermost loop. Outside a loop they are
+E02xx. There are no labels.</li>
+<li><code>return expr;</code> and <code>return;</code> leave the current function. At the top level,
+<code>return</code> ends the script and the value becomes the <strong>script result</strong> handed
+to the host (<code>null</code> if omitted or if the script runs to the end).</li>
+</ul>
+<h2 id="7-functions"><a class="header" href="#7-functions">7. Functions</a></h2>
+<pre><code class="language-text">poof add(a: int, b: int) -&gt; int {
+    return a + b;
+}
+
+poof greet(name: str) {             // no return type: returns null
+    println("hello", name);
+}
+
+poof with_twice(mut items: vec[int], x: int) -&gt; vec[int] {
+    items.push(x);                  // changes the local copy only
+    items.push(x);
+    return items;
+}
+
+poof is_even(n: int) -&gt; bool {
+    return n % 2 == 0;
+}
+
+poo evens = [1, 2, 3, 4].filter(is_even);   // functions are values
+</code></pre>
+<ul>
+<li><code>poof</code> declarations are allowed only at the top level of a script (E02xx
+inside a block, with the hint "declare functions at the top level").</li>
+<li>Parameter types are <strong>required</strong>. The return type is optional; without it
+the function returns <code>null</code>.</li>
+<li>A <code>mut</code> parameter is a mutable local copy of the argument. Without <code>mut</code>, the
+parameter cannot be reassigned or changed.</li>
+<li>Arguments are checked against parameter types at call time (E04xx). The
+wrong number of arguments is E03xx when the callee is a named function and
+E04xx otherwise. There are no default, named or variadic parameters in user
+functions.</li>
+<li>The return value is checked against the declared return type. Reaching the
+end of a function returns <code>null</code>; if the declared return type does not accept
+<code>null</code>, that is E04xx ("missing return").</li>
+<li>Recursion is allowed. Depth is limited by the call-depth budget
+(<a href="#12-budgets">§12</a>).</li>
+<li>A function name used without a call is a function value. It can be bound
+(<code>poo f = add;</code>), stored in a collection, passed as an argument and called
+(<code>f(1, 2)</code>). There are no anonymous functions and no closures in v0.2.</li>
+</ul>
+<h3 id="71-prelude"><a class="header" href="#71-prelude">7.1 Prelude</a></h3>
+<p>These functions are always in scope without <code>use</code>:</p>
+<div class="table-wrapper"><table><thead><tr><th>Function</th><th>Effect</th></tr></thead><tbody>
+<tr><td><code>print(a, b, …)</code></td><td>Writes the display form of each argument, separated by one space, to the host's output sink.</td></tr>
+<tr><td><code>println(a, b, …)</code></td><td>Same as <code>print</code>, then a newline.</td></tr>
+<tr><td><code>type_of(x)</code></td><td>Returns the type name as <code>str</code>: <code>"null"</code>, <code>"bool"</code>, <code>"int"</code>, <code>"float"</code>, <code>"str"</code>, <code>"vec"</code>, <code>"map"</code>, <code>"range"</code> or <code>"poof"</code>.</td></tr>
+<tr><td><code>fail(message)</code></td><td>Aborts the script with runtime error E04xx. <code>message</code> may be any value; the diagnostic carries its display form, cut at 1000 bytes, with characters that are unsafe to print escaped.</td></tr>
+</tbody></table>
+</div>
+<ul>
+<li>Prelude functions are values: <code>type_of(print)</code> is <code>"poof"</code> and <code>print</code>
+displays as <code>&lt;poof print&gt;</code>. <code>print</code> and <code>println</code> return <code>null</code>.</li>
+<li>Redeclaring a prelude name at the top level is E03xx. Shadowing one in a
+nested scope is allowed.</li>
+<li><code>type_of</code> and <code>fail</code> take exactly one argument. Any other count is E03xx
+when called by name and E04xx when called through a value.</li>
+</ul>
+<p><strong>Display form</strong> is deterministic. <code>vec</code> prints as <code>[1, 2]</code>, <code>map</code> as
+<code>{"a": 1}</code> in insertion order, and a function as <code>&lt;poof name&gt;</code>.
+<code>x.to_str()</code> returns the top-level display form.</p>
+<ul>
+<li>Strings print raw at the top level. Inside collections they are quoted with
+JSON escaping: <code>"</code> and <code>\</code> are written <code>\"</code> and <code>\\</code>; newline, carriage
+return, tab, backspace and form feed are written <code>\n</code>, <code>\r</code>, <code>\t</code>, <code>\b</code> and
+<code>\f</code>; the other C0 controls, DEL, the C1 controls and the bidi controls
+(U+061C, U+200E–U+200F, U+202A–U+202E, U+2066–U+2069) are written as <code>\u</code>
+and four lowercase hex digits (<code>\u001b</code>, <code>\u202e</code>). Every other non-ASCII
+character prints raw: <code>["é"]</code>.</li>
+<li>Floats use the shortest representation that round-trips. When
+<code>1e-7 &lt;= |x| &lt; 1e21</code> they print as plain decimals with at least one
+fractional digit (<code>1.0</code>, <code>0.0000001</code>, <code>100000000000000000000.0</code>); other
+finite non-zero values print in exponent form with a lowercase <code>e</code> and no
+<code>+</code> (<code>1e21</code>, <code>1.5e-8</code>). Zero prints as <code>0.0</code> or <code>-0.0</code>, and the non-finite
+values as <code>inf</code>, <code>-inf</code> and <code>NaN</code>.</li>
+<li>A range prints as <code>0..5</code>, <code>(0..10).step(2)</code>, <code>(0..5).rev()</code> or
+<code>(0..10).step(2).rev()</code>. A step of 1 is not shown.</li>
+<li>Functions and ranges inside collections display as they do at the top
+level, unquoted: <code>[&lt;poof f&gt;, 0..5]</code>.</li>
+<li><code>std::json::stringify</code> uses the same number and string forms.</li>
+</ul>
+<h3 id="72-built-in-methods"><a class="header" href="#72-built-in-methods">7.2 Built-in methods</a></h3>
+<p>Methods marked <strong>mut</strong> change the receiver. The receiver must be a <code>mut</code>
+binding or an element of one (E03xx otherwise). All other methods return a new
+value and leave the receiver unchanged. Calling an unknown method is E04xx;
+when a near-miss exists, the hint names it (for example <code>sort</code> → <code>sorted</code>).</p>
+<p><strong>Every value</strong></p>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Result</th></tr></thead><tbody>
+<tr><td><code>to_str()</code></td><td><code>str</code>, the display form</td></tr>
+</tbody></table>
+</div>
+<p><code>to_str()</code> works on <code>null</code> too: <code>null.to_str()</code> is <code>"null"</code>. Any other method
+called on <code>null</code>, and indexing <code>null</code>, is E04xx with a hint to use <code>??</code>.</p>
+<p><strong><code>int</code> and <code>float</code></strong></p>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Result</th></tr></thead><tbody>
+<tr><td><code>int.to_float()</code></td><td><code>float</code></td></tr>
+<tr><td><code>float.to_int()</code></td><td><code>int</code>, truncated toward zero; E04xx if non-finite or out of range</td></tr>
+</tbody></table>
+</div>
+<p><strong><code>str</code></strong></p>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Result</th></tr></thead><tbody>
+<tr><td><code>len()</code>, <code>is_empty()</code></td><td><code>int</code> (chars), <code>bool</code></td></tr>
+<tr><td><code>contains(s)</code>, <code>starts_with(s)</code>, <code>ends_with(s)</code></td><td><code>bool</code></td></tr>
+<tr><td><code>find(s)</code></td><td><code>int?</code>, char index of the first match</td></tr>
+<tr><td><code>slice(a, b)</code></td><td><code>str</code>, chars <code>a</code> to <code>b - 1</code>; E04xx if out of range</td></tr>
+<tr><td><code>split(sep)</code></td><td><code>vec[str]</code>; <code>sep</code> must not be empty</td></tr>
+<tr><td><code>lines()</code>, <code>chars()</code></td><td><code>vec[str]</code></td></tr>
+<tr><td><code>trim()</code>, <code>to_upper()</code>, <code>to_lower()</code></td><td><code>str</code></td></tr>
+<tr><td><code>replace(from, to)</code>, <code>repeat(n)</code></td><td><code>str</code></td></tr>
+<tr><td><code>to_int()</code>, <code>to_float()</code></td><td>parsed number; E04xx if the text does not parse</td></tr>
+</tbody></table>
+</div>
+<ul>
+<li><code>replace</code> replaces every non-overlapping match, left to right.</li>
+<li><code>split</code> keeps empty parts: <code>"a,b,".split(",")</code> is <code>["a", "b", ""]</code> and
+<code>"".split(",")</code> is <code>[""]</code>.</li>
+<li><code>lines()</code> splits on <code>\n</code> and strips a trailing <code>\r</code> from each line. A final
+newline adds no empty line: <code>"a\nb\n".lines()</code> is <code>["a", "b"]</code> and
+<code>"".lines()</code> is <code>[]</code>.</li>
+<li><code>to_int()</code> accepts an optional <code>+</code> or <code>-</code> followed by ASCII digits.
+Whitespace and <code>_</code> are E04xx; with whitespace the hint is
+<code>s.trim().to_int()</code>.</li>
+<li><code>to_float()</code> accepts an optional <code>+</code> or <code>-</code>, ASCII digits, an optional <code>.</code>
+with digits on both sides, and an optional exponent (<code>"3"</code>, <code>"007.5"</code>,
+<code>"2.5e-3"</code>). Whitespace, <code>_</code>, <code>"inf"</code> and <code>"NaN"</code> are E04xx.</li>
+<li>Text that is a valid number but does not fit (<code>"9223372036854775808".to_int()</code>,
+<code>"1e999".to_float()</code>) is the same conversion E04xx, not an overflow.</li>
+</ul>
+<p><strong><code>vec[T]</code></strong></p>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Result</th></tr></thead><tbody>
+<tr><td><code>len()</code>, <code>is_empty()</code></td><td><code>int</code>, <code>bool</code></td></tr>
+<tr><td><code>get(i)</code>, <code>first()</code>, <code>last()</code></td><td><code>T?</code></td></tr>
+<tr><td><code>contains(x)</code></td><td><code>bool</code></td></tr>
+<tr><td><code>index_of(x)</code></td><td><code>int?</code></td></tr>
+<tr><td><code>slice(a, b)</code></td><td><code>vec[T]</code>, elements <code>a</code> to <code>b - 1</code>; E04xx if out of range</td></tr>
+<tr><td><code>join(sep)</code></td><td><code>str</code> of the elements' display forms</td></tr>
+<tr><td><code>sorted()</code></td><td><code>vec[T]</code> in ascending order; elements must all be <code>int</code>, all <code>float</code> or all <code>str</code></td></tr>
+<tr><td><code>sorted_by(key)</code></td><td><code>vec[T]</code> ordered by <code>key(x)</code>, a function returning <code>int</code>, <code>float</code> or <code>str</code>; stable</td></tr>
+<tr><td><code>reversed()</code></td><td><code>vec[T]</code></td></tr>
+<tr><td><code>filter(pred)</code></td><td><code>vec[T]</code> of the elements for which <code>pred(x)</code> returns <code>true</code>; <code>pred</code> must return <code>bool</code></td></tr>
+<tr><td><code>map(f)</code></td><td><code>vec[any]</code> of <code>f(x)</code> for each element</td></tr>
+<tr><td><code>sum()</code></td><td><code>int</code> or <code>float</code>; <code>0</code> for an empty vec</td></tr>
+<tr><td><code>min()</code>, <code>max()</code></td><td><code>T?</code>; <code>null</code> for an empty vec</td></tr>
+<tr><td><code>repeat(n)</code></td><td><code>vec[T]</code> with the elements repeated <code>n</code> times (<code>n &gt;= 0</code>)</td></tr>
+<tr><td><code>push(x)</code> <strong>mut</strong></td><td><code>null</code>; appends <code>x</code></td></tr>
+<tr><td><code>pop()</code> <strong>mut</strong></td><td><code>T?</code>; removes and returns the last element</td></tr>
+<tr><td><code>insert(i, x)</code> <strong>mut</strong></td><td><code>null</code>; <code>0 &lt;= i &lt;= len</code></td></tr>
+<tr><td><code>remove(i)</code> <strong>mut</strong></td><td><code>T</code>; removes and returns element <code>i</code></td></tr>
+<tr><td><code>extend(other)</code> <strong>mut</strong></td><td><code>null</code>; appends every element of <code>other</code></td></tr>
+<tr><td><code>clear()</code> <strong>mut</strong></td><td><code>null</code></td></tr>
+</tbody></table>
+</div>
+<p><strong><code>map[str, V]</code></strong></p>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Result</th></tr></thead><tbody>
+<tr><td><code>len()</code>, <code>is_empty()</code></td><td><code>int</code>, <code>bool</code></td></tr>
+<tr><td><code>has(k)</code></td><td><code>bool</code></td></tr>
+<tr><td><code>get(k)</code></td><td><code>V?</code></td></tr>
+<tr><td><code>keys()</code>, <code>values()</code></td><td><code>vec[str]</code>, <code>vec[V]</code> in insertion order</td></tr>
+<tr><td><code>entries()</code></td><td><code>vec[vec[any]]</code> of <code>[key, value]</code> pairs</td></tr>
+<tr><td><code>remove(k)</code> <strong>mut</strong></td><td><code>V?</code>; removes and returns the value</td></tr>
+<tr><td><code>clear()</code> <strong>mut</strong></td><td><code>null</code></td></tr>
+</tbody></table>
+</div>
+<p><strong><code>range</code></strong></p>
+<div class="table-wrapper"><table><thead><tr><th>Method</th><th>Result</th></tr></thead><tbody>
+<tr><td><code>step(n)</code></td><td><code>range</code> with step <code>n &gt; 0</code>; E04xx on a reversed range, with the hint "call <code>.step(n)</code> before <code>.rev()</code>"</td></tr>
+<tr><td><code>rev()</code></td><td><code>range</code> iterating from the last element down to the first; <code>.rev().rev()</code> is the original range</td></tr>
+<tr><td><code>len()</code>, <code>contains(i)</code></td><td><code>int</code>, <code>bool</code></td></tr>
+<tr><td><code>to_vec()</code></td><td><code>vec[int]</code></td></tr>
+</tbody></table>
+</div>
+<p>Adding a key is written <code>m[k] = v;</code> on a <code>mut</code> binding; there is no <code>insert</code>
+method on maps.</p>
+<p><strong>Errors from methods</strong></p>
+<ul>
+<li>A position outside its allowed range is E04xx, the same diagnostic as an
+out-of-range index. <code>slice(a, b)</code> needs <code>0 &lt;= a &lt;= b &lt;= len</code>,
+<code>insert(i, x)</code> needs <code>0 &lt;= i &lt;= len</code> and <code>remove(i)</code> needs
+<code>0 &lt;= i &lt; len</code>. <code>get(i)</code> returns <code>null</code> instead.</li>
+<li>Any other broken method contract is an invalid-argument E04xx: <code>step(0)</code>,
+<code>split("")</code>, <code>replace("", x)</code>, a negative <code>repeat(n)</code>, <code>sorted()</code> on mixed
+element types, a <code>sorted_by</code> key that returns anything other than <code>int</code>,
+<code>float</code> or <code>str</code> or returns mixed types, and a <code>filter</code> predicate that
+returns a non-<code>bool</code>.</li>
+</ul>
+<h2 id="8-structs-v03"><a class="header" href="#8-structs-v03">8. Structs (v0.3)</a></h2>
+<p>Structs, <code>impl</code> blocks, methods on user types, <code>self</code> and <code>Self</code> are planned
+for v0.3. In v0.2 the keywords are reserved (<a href="#14-keywords">§1.4</a>) and records
+are maps:</p>
+<pre><code class="language-text">poo point = {x: 3.0, y: 4.0};
+poof norm(p: map[str, float]) -&gt; float {
+    return std::math::sqrt(p["x"] * p["x"] + p["y"] * p["y"]);
+}
+</code></pre>
+<h2 id="9-modules-and-tools"><a class="header" href="#9-modules-and-tools">9. Modules and tools</a></h2>
+<pre><code class="language-text">use std::math::{sqrt, PI};
+use std::json;
+use tools::search;
+</code></pre>
+<ul>
+<li><code>use</code> statements are allowed only at the top level of a script, before any
+other statement, including <code>poof</code> declarations (E02xx otherwise).</li>
+<li><code>use a::b::c;</code> brings <code>c</code> into scope. <code>use a::b::{c, d};</code> brings several
+items. <code>use std::json;</code> brings the module, so its items are written
+<code>json::parse(...)</code>. Fully qualified paths such as <code>std::math::sqrt(x)</code> work
+without <code>use</code>. There is no <code>*</code> import and no renaming.</li>
+<li>Items are resolved <strong>before execution starts</strong>. An unknown module or item is
+E03xx.</li>
+<li><strong><code>std</code> is pure and always available:</strong>
+<ul>
+<li><code>std::math</code>: <code>abs</code>, <code>min</code>, <code>max</code>, <code>pow</code>, <code>sqrt</code>, <code>floor</code>, <code>ceil</code>, <code>round</code>
+(functions on <code>int</code> and <code>float</code>; <code>floor</code>, <code>ceil</code> and <code>round</code> return
+<code>float</code>), and the constants <code>PI</code>, <code>E</code>, <code>INT_MAX</code>, <code>INT_MIN</code>.
+<ul>
+<li><code>round</code> rounds half away from zero: <code>round(2.5)</code> is <code>3.0</code> and
+<code>round(-2.5)</code> is <code>-3.0</code>.</li>
+<li><code>sqrt</code> accepts <code>int</code> or <code>float</code> and returns <code>float</code>.</li>
+<li><code>abs</code>, <code>min</code> and <code>max</code> return their argument type. <code>min</code> or <code>max</code> of an
+<code>int</code> and a <code>float</code> is E04xx, the same rule as arithmetic.</li>
+<li><code>pow(int, int)</code> returns <code>int</code>; a negative exponent or an overflowing
+result is E04xx. <code>pow(float, float)</code> returns <code>float</code>. Mixed <code>int</code> and
+<code>float</code> arguments are E04xx.</li>
+</ul>
+</li>
+<li><code>std::json</code>: <code>parse(text) -&gt; any</code> (E04xx on invalid JSON, naming the line
+and column) and <code>stringify(value) -&gt; str</code> (compact, keys in insertion
+order; E04xx for functions, ranges and non-finite floats).</li>
+</ul>
+</li>
+<li>v0.2 has no clock, randomness, filesystem, network, process or environment
+access. A host that wants to offer them exposes a tool.</li>
+<li><strong>Host tools</strong> live under <code>tools::</code>. Every <code>tools::*</code> function needs an
+explicit host grant. A tool receives its arguments as JSON values (<code>null</code>,
+<code>bool</code>, <code>int</code>, <code>float</code>, <code>str</code>, <code>vec</code>, <code>map</code>) and returns one JSON value or an
+error (E07xx).</li>
+<li>Using an ungranted tool is E06xx and is reported before any statement runs.
+The hint names the grant, e.g. "grant <code>tools::search</code> to the engine (CLI:
+<code>--allow tools::search</code>)".</li>
+<li>Output goes only to the host's output sink, via <code>print</code> and <code>println</code>.</li>
+</ul>
+<h2 id="10-null-and-errors"><a class="header" href="#10-null-and-errors">10. Null and errors</a></h2>
+<ul>
+<li><code>null</code> is the absence of a value. Only <code>T?</code>, <code>null</code> and <code>any</code> annotations
+accept it.</li>
+<li><code>a ?? b</code> gives a default for <code>null</code>. Calling a method other than <code>to_str()</code>
+on <code>null</code>, or indexing it, is E04xx with a hint to use <code>??</code> or a <code>!= null</code>
+check.</li>
+<li>A runtime error aborts the script and produces one diagnostic. Output written
+before the error is kept.</li>
+<li>There is no <code>try</code>/<code>catch</code> in v0.2. Recoverable error handling is planned for
+a later version.</li>
+</ul>
+<h2 id="11-diagnostics"><a class="header" href="#11-diagnostics">11. Diagnostics</a></h2>
+<p>Every failure is reported as a diagnostic:</p>
+<pre><code class="language-text">{
+  "schema": "poo.diagnostic/v1",
+  "code": "E0203",
+  "kind": "parse",
+  "message": "expected `;` after statement",
+  "span": { "line": 4, "col": 18, "end_line": 4, "end_col": 18 },
+  "hint": "add `;`"
+}
+</code></pre>
+<ul>
+<li><code>code</code> is <code>E</code> followed by four digits. The first two digits give the range:</li>
+</ul>
+<div class="table-wrapper"><table><thead><tr><th>Range</th><th><code>kind</code></th><th>Raised by</th></tr></thead><tbody>
+<tr><td>E01xx</td><td><code>lex</code></td><td>Lexer: bad characters, literals, escapes, unterminated strings or comments.</td></tr>
+<tr><td>E02xx</td><td><code>parse</code></td><td>Parser: unexpected tokens, slip words, missing <code>;</code>, nesting limit.</td></tr>
+<tr><td>E03xx</td><td><code>check</code></td><td>Static checks before execution: undeclared names, redeclaration, assignment to non-<code>mut</code>, unknown modules.</td></tr>
+<tr><td>E04xx</td><td><code>runtime</code></td><td>Execution: type mismatch, overflow, out-of-bounds, missing key, <code>fail(...)</code>.</td></tr>
+<tr><td>E05xx</td><td><code>budget</code></td><td>Exceeded steps, call depth, allocation or deadline, or host interrupt.</td></tr>
+<tr><td>E06xx</td><td><code>capability</code></td><td>Ungranted tool.</td></tr>
+<tr><td>E07xx</td><td><code>host</code></td><td>A host tool returned an error or an invalid value.</td></tr>
+<tr><td>E08xx</td><td><code>io</code></td><td>CLI, I/O and engine: unreadable file, invalid UTF-8, bad flags, a source that is too large, an engine that could not start a run, and an engine that stopped unexpectedly. None of these is the script's fault.</td></tr>
+</tbody></table>
+</div>
+<ul>
+<li><code>span</code> uses 1-based lines and columns (columns in chars) and is always
+present for E01–E06. It may be <code>null</code> for E07 and E08.</li>
+<li><code>hint</code> is a single actionable sentence, or <code>null</code>.</li>
+<li>The message and hint are written for an LLM reader: they say what was found,
+what was expected, and how to fix it, and they quote the user's code.</li>
+<li>The human-readable form is:</li>
+</ul>
+<pre><code class="language-text">error[E0203]: expected `;` after statement
+ --&gt; script.poo:4:18
+  |
+4 | poo total = a + b
+  |                  ^
+  = hint: add `;`
+</code></pre>
+<p><strong>Command line.</strong> With <code>--json</code>, <code>poo run</code> and <code>poo check</code> write nothing to
+stderr and one compact JSON object on one line to stdout, for example
+<code>{"schema":"poo.run/v1","ok":true,"output":"hi\n","result":null,"diagnostic":null}</code>.
+<code>ok</code> says whether the run succeeded, <code>output</code> holds everything the script
+printed, <code>result</code> is the display form of the top-level <code>return</code> value (or
+<code>null</code>), and <code>diagnostic</code> is a <code>poo.diagnostic/v1</code> object like the one above,
+written on one line (or <code>null</code>). The keys appear in this order, <code>result</code> is
+a JSON string, and the object is followed by one newline. The exit code is 0 on success, 1 for a
+diagnostic in E01–E07 and 2 for E08 (I/O and usage).</p>
+<h2 id="12-budgets"><a class="header" href="#12-budgets">12. Budgets</a></h2>
+<p>The host sets limits for each run. Exceeding one aborts the script with E05xx.</p>
+<div class="table-wrapper"><table><thead><tr><th>Budget</th><th>Counts</th><th>Default</th></tr></thead><tbody>
+<tr><td>Steps</td><td>Each statement executed, each expression evaluated, each <code>for</code> iteration and each <code>else if</code> test.</td><td>1,000,000</td></tr>
+<tr><td>Call depth</td><td>Nesting of function calls, including recursion.</td><td>128</td></tr>
+<tr><td>Allocation</td><td>Bytes allocated for values and for output written by <code>print</code>/<code>println</code>, over the whole run.</td><td>64 MiB</td></tr>
+<tr><td>Deadline</td><td>Wall-clock time. This is the only budget whose outcome can vary between runs.</td><td>none</td></tr>
+</tbody></table>
+</div>
+<p>A call-depth budget of N allows N function calls to be active at once. The
+top-level script is not a call, so call N + 1 is E05xx. Only calls to script
+functions count, whether made by name, through a value, or by <code>sorted_by</code>,
+<code>filter</code> or <code>map</code>; prelude functions and built-in methods do not. A budget of
+0 allows no script function call.</p>
+<p>The host can also interrupt a running script, which is reported as E05xx. With
+the same script, tool results and budgets other than the deadline, a run always
+ends the same way: same output, same result or same diagnostic.</p>
+<h2 id="13-changes-from-v01"><a class="header" href="#13-changes-from-v01">13. Changes from v0.1</a></h2>
+<p>There is no compatibility mode. v0.1 scripts must be rewritten.</p>
+<div class="table-wrapper"><table><thead><tr><th>v0.1</th><th>v0.2</th></tr></thead><tbody>
+<tr><td><code>poo x &lt;: 1;</code></td><td><code>poo x = 1;</code></td></tr>
+<tr><td><code>poo x int = 1;</code></td><td><code>poo x: int = 1;</code></td></tr>
+<tr><td><code>mut x &lt;: 0;</code> / <code>mut d bool = true;</code></td><td><code>poo mut x = 0;</code> / <code>poo mut d: bool = true;</code></td></tr>
+<tr><td><code>poof f(a int) &gt;&gt; int { ... }</code></td><td><code>poof f(a: int) -&gt; int { ... }</code></td></tr>
+<tr><td><code>&gt;&gt; void</code></td><td>omit the return type</td></tr>
+<tr><td><code>vec:int</code></td><td><code>vec[int]</code></td></tr>
+<tr><td><code>map</code></td><td><code>map[str, V]</code></td></tr>
+<tr><td><code>// comment //</code></td><td><code>// comment</code> or <code>/* comment */</code></td></tr>
+<tr><td><code>and</code> / <code>or</code> / <code>not</code></td><td><code>&amp;&amp;</code> / <code>||</code> / <code>!</code></td></tr>
+<tr><td><code>elif</code></td><td><code>else if</code></td></tr>
+<tr><td><code>x otherwise y</code></td><td><code>x ?? y</code></td></tr>
+<tr><td><code>pout(...)</code> / <code>poutln(...)</code></td><td><code>print(...)</code> / <code>println(...)</code> (prelude, no <code>use</code>)</td></tr>
+<tr><td><code>use std::(a, b);</code></td><td><code>use std::{a, b};</code> (<code>print</code>/<code>println</code> need no <code>use</code>)</td></tr>
+<tr><td><code>use math::PI;</code></td><td><code>use std::math::PI;</code></td></tr>
+<tr><td><code>m.key</code> on a map</td><td><code>m["key"]</code></td></tr>
+<tr><td><code>struct</code>, <code>impl</code>, <code>Name::{ a: 1 }</code>, <code>inherits</code>, <code>trait</code>, <code>pub</code></td><td>removed; use maps (structs return in v0.3)</td></tr>
+<tr><td><code>'c'</code> (<code>char</code>)</td><td><code>'c'</code> is a one-character <code>str</code>; <code>char</code> type removed</td></tr>
+<tr><td><code>s.chars()</code> → <code>vec:char</code></td><td><code>s.chars()</code> → <code>vec[str]</code></td></tr>
+<tr><td><code>s.len()</code> in bytes</td><td><code>s.len()</code> in chars</td></tr>
+<tr><td><code>i._f()</code> / <code>f._i()</code></td><td><code>i.to_float()</code> / <code>f.to_int()</code></td></tr>
+<tr><td><code>[x &gt;&gt; n]</code></td><td><code>[x].repeat(n)</code></td></tr>
+<tr><td><code>for i in 0..10 step 2</code></td><td><code>for i in (0..10).step(2)</code></td></tr>
+<tr><td><code>v.nth(i)</code></td><td><code>v.get(i)</code> or <code>v[i]</code></td></tr>
+<tr><td><code>s.nth_char_otherwise_(i, c)</code></td><td><code>s.chars().get(i) ?? c</code></td></tr>
+<tr><td><code>v.push(x)</code> / <code>v.pop()</code> return a new vec</td><td>they change <code>v</code> in place (<code>v</code> must be <code>mut</code>); <code>pop</code> returns the removed element or <code>null</code></td></tr>
+<tr><td>functions see the caller's variables</td><td>lexical scope: functions see only their own locals and the top level</td></tr>
+<tr><td><code>cls()</code>, <code>time::sleep(ms)</code></td><td>removed</td></tr>
+<tr><td>no <code>&lt;=</code>, <code>&gt;=</code>, <code>%</code>, <code>break</code>, <code>continue</code>, <code>null</code></td><td>all supported</td></tr>
+</tbody></table>
+</div>
+<h2 id="14-example"><a class="header" href="#14-example">14. Example</a></h2>
+<p>An agent script that asks a host tool for order records, filters them, and
+aggregates the result:</p>
+<pre><code class="language-text">use tools::fetch_orders;
+
+poof is_billable(order: map[str, any]) -&gt; bool {
+    return order["status"] == "paid" &amp;&amp; !(order.get("refunded") ?? false);
+}
+
+poo orders: vec[map[str, any]] = fetch_orders({region: "eu", limit: 100});
+poo mut totals: map[str, map[str, any]] = {};
+
+for order in orders.filter(is_billable) {
+    poo customer: str = order["customer"];
+    if !totals.has(customer) {
+        totals[customer] = {count: 0, amount: 0.0};
+    }
+    totals[customer]["count"] += 1;
+    totals[customer]["amount"] += order["amount"];
+}
+
+poo mut report = [];
+for customer in totals {
+    poo t = totals[customer];
+    println(customer, t["count"], t["amount"]);
+    report.push({customer: customer, orders: t["count"], total: t["amount"]});
+}
+
+return report;
+</code></pre>
+<p><code>totals[customer]["count"] += 1</code> is allowed because <code>totals</code> is <code>mut</code>. If the
+host has not granted <code>tools::fetch_orders</code>, the script stops before the first
+statement with an E06xx diagnostic naming that tool.</p>
+<h2 id="15-design-decisions"><a class="header" href="#15-design-decisions">15. Design decisions</a></h2>
+<p>The owner fixed the direction on 2026-10-14 (conventional syntax keeping <code>poo</code>
+and <code>poof</code>, no compatibility mode, no inheritance or traits) and settled the
+rest on 2026-12-11. Each decision below can only change through a
+<code>language-change</code> issue.</p>
+<p><strong>Syntax</strong></p>
+<ol>
+<li>Slip words and slip operator tokens are errors with hints, never aliases.</li>
+<li>Identifiers are ASCII only. Integer literals are decimal with <code>_</code>
+separators; floats need a digit on both sides of <code>.</code> and accept exponents.</li>
+<li>Strings use either quote, may span lines, and accept JSON escapes, so JSON
+text is a valid expression. Block comments do not nest.</li>
+<li><code>pub</code> and visibility are gone; <code>struct</code>, <code>impl</code>, <code>self</code> and <code>Self</code> are
+reserved for v0.3.</li>
+</ol>
+<p><strong>Values</strong></p>
+<ol start="5">
+<li>Value semantics for every type, implemented with copy-on-write. There is no
+aliasing, no <code>.clone()</code> and no cyclic data.</li>
+<li><code>mut</code> is deep: changing an element, a key or calling a mutating method needs
+a <code>mut</code> binding.</li>
+<li>Types: <code>int</code>, <code>float</code>, <code>bool</code>, <code>str</code>, <code>null</code>, <code>vec[T]</code>, <code>map[str, V]</code>,
+<code>range</code>, functions, <code>any</code> and <code>T?</code>. No implicit conversions; <code>float</code> follows
+IEEE 754; integer overflow and division by zero are errors.</li>
+<li>Unannotated bindings are dynamically typed on reassignment; annotated ones
+are checked on every assignment.</li>
+<li><code>==</code> between operands of different non-null types is an error, not
+<code>false</code>.</li>
+</ol>
+<p><strong>Control and functions</strong></p>
+<ol start="10">
+<li>Lexical scope with shadowing in inner blocks; redeclaring in the same scope
+is an error.</li>
+<li>Functions are declared only at the top level, are hoisted, can read but not
+change top-level bindings, and are values. No anonymous functions, no
+closures, no default or variadic parameters.</li>
+<li><code>for</code> iterates over vecs, ranges and maps (keys), over the value at loop
+start. Ranges are half-open; stepping is <code>.step(n)</code>.</li>
+<li>No ternary, no <code>if</code> expressions, no <code>switch</code>; top-level <code>return</code> sets the
+script result.</li>
+</ol>
+<p><strong>Host</strong></p>
+<ol start="14">
+<li>Prelude: <code>print</code>, <code>println</code>, <code>type_of</code>, <code>fail</code>. Arguments are separated by
+one space; the display form is deterministic.</li>
+<li><code>std</code> is pure (<code>std::math</code>, <code>std::json</code>). Clock and randomness are not part
+of v0.2; hosts expose them as tools.</li>
+<li>Tool grants are checked before execution starts. Tools take and return JSON
+values.</li>
+<li>Budgets: steps, call depth, allocation and deadline, with the defaults in
+§12; everything except the deadline is deterministic.</li>
+</ol>
+<p><strong>Deferred to v0.3 or later:</strong> structs and <code>impl</code> blocks, closures and
+anonymous functions, function type annotations, string interpolation,
+recoverable errors (<code>try</code>/<code>catch</code> or result values), destructuring, labelled
+loops, <code>std::time</code> and <code>std::rand</code>, and non-<code>str</code> map keys.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../introduction.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../introduction.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr.min.js"></script>
+        <script src="../mark.min.js"></script>
+        <script src="../searcher.js"></script>
+
+        <script src="../clipboard.min.js"></script>
+        <script src="../highlight.js"></script>
+        <script src="../book.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+    </div>
+    </body>
+</html>
