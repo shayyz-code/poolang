@@ -1,0 +1,17 @@
+# Known crashers for tests/never_panics.rs.
+#
+# One entry per line: kind | key | issue | description
+#
+#   generator | <name>      Skip every input from that generator. Use this for
+#                           stack overflows: they abort the whole test process
+#                           and cannot be caught.
+#   panic     | <substring> Report a caught panic whose message contains
+#                           <substring> as known instead of failing the test.
+#
+# The issue field holds one or more GitHub issue numbers, such as #48 or
+# "#46, #96" (#TBD until one is filed). Remove the entry in the PR that fixes
+# the last of them. To check a fix, run
+#   POO_FUZZ_INCLUDE_KNOWN=1 POO_FUZZ_ONLY=<generator> cargo test --test never_panics
+# (a remaining stack overflow still aborts the run).
+#
+# The v0.2 lexer has no known crashers, so there are no entries.

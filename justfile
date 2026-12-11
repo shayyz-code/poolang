@@ -57,6 +57,10 @@ dist-check:
 deny:
     cargo deny check
 
+# Run the never-panic harness and print its summary; seed is decimal or 0x hex
+fuzz seed="":
+    POO_FUZZ_SEED={{ quote(seed) }} cargo test --test never_panics -- --nocapture
+
 # Run the quick local checks
 check-fast: fmt-check build-check lint test
 
