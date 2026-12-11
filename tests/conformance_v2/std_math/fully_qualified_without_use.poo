@@ -1,0 +1,1 @@
+println(std::math::sqrt(9.0), std::math::E);

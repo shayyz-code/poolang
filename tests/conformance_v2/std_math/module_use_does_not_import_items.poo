@@ -1,0 +1,2 @@
+use std::math;
+println(sqrt(4.0));

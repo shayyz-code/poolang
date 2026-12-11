@@ -1,0 +1,1 @@
+println("3".to_float(), "007.5".to_float(), "2.5e-3".to_float(), "-1E2".to_float(), "+0.5".to_float());

@@ -1,0 +1,5 @@
+poo mut total = 0;
+poof reset() {
+    total = 0;
+}
+println("start");

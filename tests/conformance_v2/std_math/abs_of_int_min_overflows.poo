@@ -1,0 +1,2 @@
+use std::math::{abs, INT_MIN};
+println(abs(INT_MIN));

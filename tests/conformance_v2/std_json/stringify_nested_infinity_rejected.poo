@@ -1,0 +1,2 @@
+use std::json;
+println(json::stringify({x: [1.0 / 0.0]}));

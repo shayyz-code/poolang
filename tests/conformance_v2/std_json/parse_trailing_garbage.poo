@@ -1,0 +1,2 @@
+use std::json;
+json::parse("[1] x");

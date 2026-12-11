@@ -1,0 +1,1 @@
+println((1..4).to_vec(), (0..7).step(3).to_vec(), (2..2).to_vec());

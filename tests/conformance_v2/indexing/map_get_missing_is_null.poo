@@ -1,0 +1,2 @@
+poo m = {a: 1};
+println(m.get("b"), m.get("b") ?? 0, m.get("a") ?? 0);

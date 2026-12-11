@@ -1,0 +1,4 @@
+poo mut n: int = 1;
+n = 2;
+println(n);
+n = "two";

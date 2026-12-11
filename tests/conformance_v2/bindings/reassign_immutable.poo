@@ -1,0 +1,3 @@
+println("start");
+poo name = 1;
+name = 2;

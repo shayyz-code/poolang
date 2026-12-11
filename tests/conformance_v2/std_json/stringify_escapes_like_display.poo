@@ -1,0 +1,2 @@
+use std::json;
+println(json::stringify(["a\"b", "\n", "\u{1b}", "\u{202e}", "é"]));

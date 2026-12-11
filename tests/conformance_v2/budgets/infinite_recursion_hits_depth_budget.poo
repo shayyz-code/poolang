@@ -1,0 +1,5 @@
+poof forever(n: int) -> int {
+    return forever(n + 1);
+}
+println("start");
+forever(0);

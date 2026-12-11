@@ -1,0 +1,7 @@
+poo base = [1, 2];
+poof get_base() -> vec[int] {
+    return base;
+}
+poo mut copy = get_base();
+copy[0] = 9;
+println(base, copy);

@@ -1,0 +1,2 @@
+poo r = (0..10).step(3);
+println(r.contains(6), r.contains(7), (0..3).contains(3), (0..3).contains(0), (0..3).contains(-1));

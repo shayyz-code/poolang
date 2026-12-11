@@ -1,0 +1,2 @@
+error[E0303]
+hint: declare it as `poo mut name = ...`

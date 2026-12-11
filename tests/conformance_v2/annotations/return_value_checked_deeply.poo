@@ -1,0 +1,4 @@
+poof names() -> vec[str] {
+    return ["a", null];
+}
+println(names());

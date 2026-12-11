@@ -1,0 +1,4 @@
+poo mut a = [1];
+poo b = a;
+a[0] = 5;
+println(a, b);

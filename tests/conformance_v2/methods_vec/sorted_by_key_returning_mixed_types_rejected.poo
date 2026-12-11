@@ -1,0 +1,4 @@
+poof key(x: any) -> any {
+    return x;
+}
+println([1, "a"].sorted_by(key));

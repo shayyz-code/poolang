@@ -1,0 +1,2 @@
+poo m = {z: 1, a: 2};
+println(m.keys(), m.values());

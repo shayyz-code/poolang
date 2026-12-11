@@ -1,0 +1,3 @@
+ada 2 130.0
+cy 1 42.25
+Result: [{"customer": "ada", "orders": 2, "total": 130.0}, {"customer": "cy", "orders": 1, "total": 42.25}]

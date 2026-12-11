@@ -1,0 +1,5 @@
+poo mut v = [1, 2];
+for x in v {
+    v.push(x * 10);
+}
+println(v);

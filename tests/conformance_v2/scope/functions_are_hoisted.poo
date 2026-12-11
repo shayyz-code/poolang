@@ -1,0 +1,4 @@
+println(double(4));
+poof double(n: int) -> int {
+    return n * 2;
+}

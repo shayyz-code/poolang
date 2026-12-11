@@ -1,0 +1,6 @@
+poo x = 1;
+{
+    poo x = 2;
+    println(x);
+}
+println(x);

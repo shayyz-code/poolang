@@ -1,0 +1,2 @@
+poo m = {a: 1};
+println(m.has("a"), m.has("b"));

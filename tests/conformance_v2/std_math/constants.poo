@@ -1,0 +1,3 @@
+use std::math::{INT_MAX, INT_MIN, E, PI};
+println(INT_MAX, INT_MIN);
+println(E, PI);

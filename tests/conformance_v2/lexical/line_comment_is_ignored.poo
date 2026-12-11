@@ -1,0 +1,2 @@
+// a line comment
+println("a"); // a trailing comment

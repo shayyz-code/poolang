@@ -1,0 +1,5 @@
+poo mut x: int? = 1;
+x = null;
+println(x);
+x = 5;
+println(x);

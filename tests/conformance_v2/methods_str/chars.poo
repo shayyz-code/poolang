@@ -1,0 +1,1 @@
+println("abc".chars(), "hé".chars()[1], "hé".chars().len());

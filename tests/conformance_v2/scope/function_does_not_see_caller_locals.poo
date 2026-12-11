@@ -1,0 +1,8 @@
+poof show() {
+    println(secret);
+}
+poof run() {
+    poo secret = 1;
+    show();
+}
+run();

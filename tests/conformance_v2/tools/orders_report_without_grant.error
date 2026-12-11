@@ -1,0 +1,2 @@
+error[E0601]
+hint: grant `tools::fetch_orders` to the engine (CLI: `--allow tools::fetch_orders`)

@@ -1,0 +1,5 @@
+use tools::search;
+println("start");
+if false {
+    search({});
+}

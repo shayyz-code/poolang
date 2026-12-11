@@ -1,0 +1,3 @@
+poo mut v = ["a", "b", "c"];
+poo r = v.remove(1);
+println(r, v);

@@ -1,0 +1,5 @@
+poof add(a: int, b: int) -> int {
+    return a + b;
+}
+poo f: any = add;
+println(f(1, 2));

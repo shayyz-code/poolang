@@ -1,0 +1,14 @@
+poof is_urgent(task: map[str, any]) -> bool {
+    return task["priority"] >= 3;
+}
+poof title_of(task: map[str, any]) -> str {
+    return task["title"];
+}
+poo tasks = [
+    {title: "deploy", priority: 5},
+    {title: "lint", priority: 1},
+    {title: "review", priority: 3},
+];
+poo urgent = tasks.filter(is_urgent).map(title_of);
+println(urgent.join(", "));
+println(urgent.len(), tasks.len());

@@ -1,0 +1,5 @@
+poo mut total = 0;
+for i in 0..10000 {
+    total += i;
+}
+println(total);

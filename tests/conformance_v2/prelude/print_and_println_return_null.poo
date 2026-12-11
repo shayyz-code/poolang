@@ -1,0 +1,3 @@
+poo a = print("x");
+poo b = println("y");
+println(a, b);

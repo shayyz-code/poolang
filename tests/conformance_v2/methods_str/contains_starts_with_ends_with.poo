@@ -1,0 +1,2 @@
+poo s = "hello world";
+println(s.contains("lo w"), s.starts_with("hell"), s.ends_with("x"));

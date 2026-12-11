@@ -1,0 +1,2 @@
+poo v = [1, 2];
+println(v.get(5), v.get(-1), v.get(1));

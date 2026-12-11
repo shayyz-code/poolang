@@ -1,0 +1,5 @@
+poof f() {
+}
+poof g() {
+}
+println([f] == [g]);

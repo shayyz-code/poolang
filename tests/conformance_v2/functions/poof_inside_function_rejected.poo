@@ -1,0 +1,4 @@
+poof outer() {
+    poof inner() {
+    }
+}

@@ -1,0 +1,5 @@
+poo mut total = 0;
+poof add(n: int) {
+    total += n;
+}
+add(1);

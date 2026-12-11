@@ -1,0 +1,7 @@
+poo mut n = 1;
+poof read_n() -> int {
+    return n;
+}
+println(read_n());
+n = 2;
+println(read_n());

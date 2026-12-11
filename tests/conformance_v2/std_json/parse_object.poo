@@ -1,0 +1,4 @@
+use std::json;
+poo v = json::parse('{"a": [1, 2.5, true, null], "b": "x"}');
+println(v);
+println(type_of(v["a"][0]), type_of(v["a"][1]));

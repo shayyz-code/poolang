@@ -1,0 +1,2 @@
+poo _ = 5;
+println(_);

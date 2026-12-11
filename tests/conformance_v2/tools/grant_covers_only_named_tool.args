@@ -1,0 +1,4 @@
+--allow
+tools::get_user
+--tools
+tests/conformance_v2/tools/fixtures.json

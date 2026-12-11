@@ -1,0 +1,3 @@
+error[E0203]
+hint: add `;`
+missing_semicolon_points_after_statement.poo:3:18

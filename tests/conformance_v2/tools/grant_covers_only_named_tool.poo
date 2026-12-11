@@ -1,0 +1,2 @@
+use tools::search;
+println(search({}));

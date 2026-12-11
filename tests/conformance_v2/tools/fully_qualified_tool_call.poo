@@ -1,0 +1,2 @@
+poo user = tools::get_user({id: 1});
+println(user["name"], user["tags"]);

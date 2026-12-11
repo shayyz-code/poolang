@@ -1,0 +1,3 @@
+poo s = "abc";
+poo t = s.to_upper();
+println(s, t);

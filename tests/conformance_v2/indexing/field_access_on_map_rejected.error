@@ -1,0 +1,2 @@
+error[E0419]
+hint: maps use `m["name"]`

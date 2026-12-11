@@ -1,0 +1,2 @@
+use std::math;
+println(math::abs(-3), math::max(2, 7));

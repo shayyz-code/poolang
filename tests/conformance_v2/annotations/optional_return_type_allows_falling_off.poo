@@ -1,0 +1,6 @@
+poof find(n: int) -> int? {
+    if n > 0 {
+        return n;
+    }
+}
+println(find(0), find(2));

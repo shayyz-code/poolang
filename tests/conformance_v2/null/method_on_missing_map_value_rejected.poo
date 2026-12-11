@@ -1,0 +1,2 @@
+poo cfg = {};
+println(cfg.get("name").to_upper());

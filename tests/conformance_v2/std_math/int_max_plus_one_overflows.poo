@@ -1,0 +1,2 @@
+use std::math::INT_MAX;
+println(INT_MAX + 1);

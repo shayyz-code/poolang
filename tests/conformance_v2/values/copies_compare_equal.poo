@@ -1,0 +1,3 @@
+poo a = [1, {b: 2}];
+poo b = a;
+println(a == b);

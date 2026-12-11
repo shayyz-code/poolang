@@ -1,0 +1,4 @@
+poo a: int? = null;
+poo b: any = null;
+poo c: null = null;
+println(a, b, c);

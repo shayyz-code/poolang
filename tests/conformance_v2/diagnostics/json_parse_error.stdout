@@ -1,0 +1,1 @@
+{"schema":"poo.run/v1","ok":false,"output":"","result":null,"diagnostic":{"schema":"poo.diagnostic/v1","code":"E0203","kind":"parse","message":"expected `;` after statement","span":{"line":4,"col":18,"end_line":4,"end_col":18},"hint":"add `;`"}}

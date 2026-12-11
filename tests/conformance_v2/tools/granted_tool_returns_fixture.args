@@ -1,0 +1,4 @@
+--allow
+tools::search
+--tools
+tests/conformance_v2/tools/fixtures.json

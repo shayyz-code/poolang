@@ -1,0 +1,2 @@
+use std::math::abs;
+println(abs(-3), abs(4), abs(-2.5));

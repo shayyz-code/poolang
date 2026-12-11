@@ -1,0 +1,8 @@
+poof with_twice(mut items: vec[int], x: int) -> vec[int] {
+    items.push(x);
+    items.push(x);
+    return items;
+}
+poo a = [1];
+poo b = with_twice(a, 7);
+println(a, b);

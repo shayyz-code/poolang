@@ -1,0 +1,4 @@
+poof positive(n: int) -> bool {
+    return n > 0;
+}
+println([1, -1].sorted_by(positive));

@@ -1,0 +1,2 @@
+error[E0204]
+hint: declare functions with `poof name(a: T) -> R { ... }`

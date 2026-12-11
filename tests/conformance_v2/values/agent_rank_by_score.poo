@@ -1,0 +1,13 @@
+poof score_of(r: map[str, any]) -> float {
+    return r["score"];
+}
+poo rows = [
+    {name: "b", score: 0.5},
+    {name: "a", score: 0.9},
+    {name: "c", score: 0.1},
+];
+poo mut names = [];
+for r in rows.sorted_by(score_of).reversed() {
+    names.push(r["name"]);
+}
+println(names);

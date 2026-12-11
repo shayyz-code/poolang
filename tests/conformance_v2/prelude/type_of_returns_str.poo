@@ -1,0 +1,1 @@
+println(type_of(type_of(1)), type_of("") == "str");

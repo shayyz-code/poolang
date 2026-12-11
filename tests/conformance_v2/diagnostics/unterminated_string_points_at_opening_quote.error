@@ -1,0 +1,2 @@
+error[E0102]
+unterminated_string_points_at_opening_quote.poo:2:9

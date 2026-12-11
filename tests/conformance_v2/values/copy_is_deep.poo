@@ -1,0 +1,4 @@
+poo a = {xs: [1, 2]};
+poo mut b = a;
+b["xs"][0] = 9;
+println(a, b);

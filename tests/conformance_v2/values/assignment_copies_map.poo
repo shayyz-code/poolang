@@ -1,0 +1,5 @@
+poo a = {k: 1};
+poo mut b = a;
+b["k"] = 2;
+b["new"] = 3;
+println(a, b);

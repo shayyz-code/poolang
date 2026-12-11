@@ -1,0 +1,2 @@
+poo data = {users: [{name: "a"}, {name: "b"}]};
+println(data["users"][1]["name"]);

@@ -1,0 +1,6 @@
+poo words = ["a", "b", "a", "c", "a"];
+poo mut counts = {};
+for w in words {
+    counts[w] = (counts.get(w) ?? 0) + 1;
+}
+println(counts);

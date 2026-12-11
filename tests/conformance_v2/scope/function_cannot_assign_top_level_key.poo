@@ -1,0 +1,5 @@
+poo mut cfg = {k: 1};
+poof set() {
+    cfg["k"] = 2;
+}
+set();

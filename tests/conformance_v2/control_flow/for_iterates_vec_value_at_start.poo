@@ -1,0 +1,6 @@
+poo mut v = [1, 2, 3];
+for x in v {
+    v[2] = 99;
+    println(x);
+}
+println(v);

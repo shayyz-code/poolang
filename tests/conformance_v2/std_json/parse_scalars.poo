@@ -1,0 +1,2 @@
+use std::json;
+println(json::parse("42") + 1, json::parse('"hi"'), json::parse("null"), json::parse("true"));

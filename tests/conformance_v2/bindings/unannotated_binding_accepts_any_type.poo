@@ -1,0 +1,5 @@
+poo mut x = 1;
+x = "now a string";
+println(x);
+x = [1.5];
+println(x);

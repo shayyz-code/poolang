@@ -1,0 +1,4 @@
+poo m = {a: 1, b: 2};
+for v in m.values() {
+    println(v);
+}

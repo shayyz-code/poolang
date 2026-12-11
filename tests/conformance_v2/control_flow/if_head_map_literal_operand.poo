@@ -1,0 +1,7 @@
+poo m = {};
+if {a: 1} == {a: 1} {
+    println("equal");
+}
+if m == {} {
+    println("empty");
+}

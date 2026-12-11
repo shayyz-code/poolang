@@ -1,0 +1,2 @@
+error[E0601]
+hint: grant `tools::search` to the engine (CLI: `--allow tools::search`)

@@ -1,0 +1,3 @@
+poof f() -> any {
+}
+println(f());

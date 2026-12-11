@@ -1,0 +1,4 @@
+{
+    poo inner = 1;
+}
+println(inner);

@@ -1,0 +1,2 @@
+error[E0204]
+hint: v0.2 has no exceptions; use `fail("message")` to abort

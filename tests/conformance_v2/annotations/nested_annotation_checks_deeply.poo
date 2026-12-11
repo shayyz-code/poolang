@@ -1,0 +1,1 @@
+poo rows: vec[map[str, int]] = [{a: 1}, {a: "x"}];

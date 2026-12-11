@@ -1,0 +1,2 @@
+poo n = 5;
+println(n.len());

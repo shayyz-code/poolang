@@ -1,0 +1,2 @@
+use std::math::max;
+println(max(2.5, 1));

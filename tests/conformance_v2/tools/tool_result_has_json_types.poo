@@ -1,0 +1,3 @@
+use tools::get_user;
+poo u = get_user({});
+println(type_of(u), type_of(u["name"]), type_of(u["age"]), type_of(u["tags"]));

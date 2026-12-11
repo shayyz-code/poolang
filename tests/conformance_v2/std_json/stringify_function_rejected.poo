@@ -1,0 +1,4 @@
+use std::json;
+poof f() {
+}
+println(json::stringify(f));

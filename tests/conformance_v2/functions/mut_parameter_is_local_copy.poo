@@ -1,0 +1,6 @@
+poof bump(mut n: int) -> int {
+    n += 1;
+    return n;
+}
+poo x = 1;
+println(bump(x), x);

@@ -1,0 +1,1 @@
+println(true || fail("not evaluated"));

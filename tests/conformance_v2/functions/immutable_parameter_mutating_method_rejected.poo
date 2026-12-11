@@ -1,0 +1,3 @@
+poof f(v: vec[int]) {
+    v.push(1);
+}

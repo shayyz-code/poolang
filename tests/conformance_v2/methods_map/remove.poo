@@ -1,0 +1,4 @@
+poo mut m = {a: 1, b: 2};
+poo r = m.remove("a");
+poo missing = m.remove("zz");
+println(r, missing, m);

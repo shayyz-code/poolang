@@ -1,0 +1,4 @@
+poo line = "0123456789";
+for i in 0..100000 {
+    println(line);
+}

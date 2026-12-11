@@ -1,0 +1,4 @@
+poo mut groups: map[str, vec[str]] = {a: []};
+groups["a"].push("x");
+println(groups);
+groups["a"].push(1);

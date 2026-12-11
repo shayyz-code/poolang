@@ -1,0 +1,4 @@
+for i in 0..3 {
+    poo doubled = i * 2;
+    println(doubled);
+}

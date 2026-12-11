@@ -1,0 +1,2 @@
+poo n = 3;
+println(n.to_float(), 1.to_float());

@@ -1,0 +1,3 @@
+poo mut v = [1];
+v.push(2);
+println(v);

@@ -1,0 +1,4 @@
+poof show(print: int) {
+    println(print + 1);
+}
+show(1);

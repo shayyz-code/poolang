@@ -1,0 +1,6 @@
+poof t(label: str, value: any) -> any {
+    println(label);
+    return value;
+}
+poo x = t("a", 1) + t("b", 2) * t("c", 3);
+println(x, t("d", 1) < t("e", 2));

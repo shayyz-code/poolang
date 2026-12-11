@@ -1,0 +1,2 @@
+poo x = null;
+println(x.to_str(), type_of(x.to_str()), null.to_str() + "!");

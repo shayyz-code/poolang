@@ -1,0 +1,6 @@
+poo x = 1;
+poof f() -> int {
+    poo x = 2;
+    return x;
+}
+println(f(), x);

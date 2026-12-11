@@ -1,0 +1,6 @@
+poo mut rows = [[1], [2]];
+for row in rows {
+    rows[0][0] = 100;
+    println(row);
+}
+println(rows);

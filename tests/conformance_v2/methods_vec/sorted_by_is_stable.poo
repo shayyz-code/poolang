@@ -1,0 +1,9 @@
+poof key(r: map[str, any]) -> int {
+    return r["k"];
+}
+poo rows = [{n: "a", k: 1}, {n: "b", k: 0}, {n: "c", k: 1}, {n: "d", k: 0}];
+poo mut names = [];
+for r in rows.sorted_by(key) {
+    names.push(r["n"]);
+}
+println(names);

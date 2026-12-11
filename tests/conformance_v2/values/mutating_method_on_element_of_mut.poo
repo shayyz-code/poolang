@@ -1,0 +1,3 @@
+poo mut m = {items: [1]};
+m["items"].push(2);
+println(m);

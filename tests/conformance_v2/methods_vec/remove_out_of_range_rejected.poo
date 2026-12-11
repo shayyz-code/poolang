@@ -1,0 +1,2 @@
+poo mut v = [1, 2];
+v.remove(2);

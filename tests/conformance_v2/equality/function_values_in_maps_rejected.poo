@@ -1,0 +1,3 @@
+poof f() {
+}
+println({k: f} != {k: f});

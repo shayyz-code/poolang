@@ -1,0 +1,2 @@
+use std::math::pow;
+println(pow(2.0, -1.0), type_of(pow(4.0, 0.5)));

@@ -1,0 +1,7 @@
+poof fill(mut grid: vec[vec[int]]) -> vec[vec[int]] {
+    grid[0][0] = 1;
+    return grid;
+}
+poo g = [[0, 0]];
+poo filled = fill(g);
+println(g, filled);

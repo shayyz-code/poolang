@@ -1,0 +1,4 @@
+poo mut m: map[str, int] = {};
+m["a"] = 1;
+println(m);
+m["b"] = 2.5;

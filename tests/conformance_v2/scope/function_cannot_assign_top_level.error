@@ -1,0 +1,2 @@
+error[E0305]
+hint: return the new value and assign it at the top level

@@ -1,0 +1,2 @@
+poo mut b = 0;
+poo a = b = 1;

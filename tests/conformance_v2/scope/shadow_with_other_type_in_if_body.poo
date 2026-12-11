@@ -1,0 +1,6 @@
+poo x = 1;
+if true {
+    poo x = "inner";
+    println(x);
+}
+println(x);

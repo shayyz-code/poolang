@@ -1,0 +1,2 @@
+poo s = " 42";
+println(s.to_int());

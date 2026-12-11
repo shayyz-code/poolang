@@ -1,0 +1,2 @@
+poo mut v: vec[float] = [1.0];
+v.insert(0, 2);

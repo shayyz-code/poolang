@@ -1,0 +1,7 @@
+poof t(label: str, value: any) -> any {
+    println(label);
+    return value;
+}
+poo mut grid = [[0, 0], [0, 0]];
+grid[t("row", 1)][t("col", 0)] = t("value", 7);
+println(grid);

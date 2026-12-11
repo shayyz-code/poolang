@@ -1,0 +1,7 @@
+poof t(label: str, value: any) -> any {
+    println(label);
+    return value;
+}
+poo v = [t("v1", 1), t("v2", 2)];
+poo m = {b: t("m1", 3), a: t("m2", 4)};
+println(v, m);

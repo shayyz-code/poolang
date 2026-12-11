@@ -1,0 +1,4 @@
+poo mut v: vec[int] = [];
+v = [1];
+println(v);
+v = [2, null];

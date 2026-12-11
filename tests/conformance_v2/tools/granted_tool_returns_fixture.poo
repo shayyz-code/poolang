@@ -1,0 +1,3 @@
+use tools::search;
+poo hits = search({query: "poolang"});
+println(hits[0]["title"], hits[0]["score"], hits[1]["title"]);

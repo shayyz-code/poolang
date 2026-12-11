@@ -1,0 +1,2 @@
+error[E0301]
+hint: declare it with `poo name = ...`

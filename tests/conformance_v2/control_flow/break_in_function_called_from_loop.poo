@@ -1,0 +1,6 @@
+poof stop() {
+    break;
+}
+for i in 0..3 {
+    stop();
+}

@@ -1,0 +1,2 @@
+println("before");
+fail("boom");

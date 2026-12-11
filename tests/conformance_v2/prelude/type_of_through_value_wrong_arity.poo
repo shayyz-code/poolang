@@ -1,0 +1,3 @@
+poo t = type_of;
+println("start");
+println(t(1, 2));

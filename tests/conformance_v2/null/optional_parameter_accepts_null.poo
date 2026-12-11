@@ -1,0 +1,4 @@
+poof label(s: str?) -> str {
+    return s ?? "none";
+}
+println(label(null), label("x"));

@@ -1,0 +1,5 @@
+poo mut v = [1, 2];
+poo last = v.pop();
+println(last, v);
+poo mut e = [];
+println(e.pop(), e);

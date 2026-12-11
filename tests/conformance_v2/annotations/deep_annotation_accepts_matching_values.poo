@@ -1,0 +1,4 @@
+poo grid: vec[vec[int]] = [[1, 2], []];
+poo opt: vec[int?] = [1, null];
+poo cfg: map[str, vec[str]] = {tags: ["a"], none: []};
+println(grid, opt, cfg);

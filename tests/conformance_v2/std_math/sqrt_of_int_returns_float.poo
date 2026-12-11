@@ -1,0 +1,2 @@
+use std::math::sqrt;
+println(sqrt(9), type_of(sqrt(4)), sqrt(2));

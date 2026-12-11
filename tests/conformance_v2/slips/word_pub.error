@@ -1,0 +1,2 @@
+error[E0204]
+hint: v0.2 has no visibility modifiers; remove `pub`

@@ -1,0 +1,2 @@
+error[E0210]
+hint: declare functions at the top level

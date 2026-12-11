@@ -1,0 +1,3 @@
+{"paid": 3, "open": 1, "refunded": 1}
+paid total: 65
+Result: {"counts": {"paid": 3, "open": 1, "refunded": 1}, "paid_total": 65}

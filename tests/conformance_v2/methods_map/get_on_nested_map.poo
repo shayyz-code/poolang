@@ -1,0 +1,2 @@
+poo cfg = {db: {port: 5432}};
+println(cfg["db"].get("port"), cfg.get("cache") ?? "none");

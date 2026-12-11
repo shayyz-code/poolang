@@ -1,0 +1,3 @@
+poo limit: int = 10;
+poo mut best: float? = null;
+println(limit, best);

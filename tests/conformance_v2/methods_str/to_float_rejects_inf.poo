@@ -1,0 +1,1 @@
+println("inf".to_float());

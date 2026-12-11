@@ -1,0 +1,23 @@
+poo events = [
+    {customer: "ada", amount: 12.5},
+    {customer: "bob", amount: 3.0},
+    {customer: "ada", amount: 7.5},
+    {customer: "cy", amount: 1.25},
+    {customer: "bob", amount: 4.0},
+];
+poo mut totals = {};
+for e in events {
+    poo c = e["customer"];
+    poo mut seen = false;
+    for k in totals {
+        if k == c {
+            seen = true;
+        }
+    }
+    if seen {
+        totals[c] += e["amount"];
+    } else {
+        totals[c] = e["amount"];
+    }
+}
+println(totals);

@@ -1,0 +1,3 @@
+for k in {b: 1, a: 2} {
+    println(k);
+}

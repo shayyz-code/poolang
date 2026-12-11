@@ -1,0 +1,4 @@
+poo a = [1];
+poo mut b = a;
+b.push(2);
+println(a, b);

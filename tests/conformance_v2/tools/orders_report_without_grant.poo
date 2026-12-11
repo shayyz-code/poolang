@@ -1,0 +1,9 @@
+use tools::fetch_orders;
+
+poof is_billable(order: map[str, any]) -> bool {
+    return order["status"] == "paid" && !(order.get("refunded") ?? false);
+}
+
+println("start");
+poo orders: vec[map[str, any]] = fetch_orders({region: "eu", limit: 100});
+println(orders.filter(is_billable).len());

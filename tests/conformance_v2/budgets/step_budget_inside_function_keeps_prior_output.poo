@@ -1,0 +1,9 @@
+poof spin(n: int) -> int {
+    poo mut i = 0;
+    while i < n {
+        i += 1;
+    }
+    return i;
+}
+println(spin(10));
+println(spin(1000000));
