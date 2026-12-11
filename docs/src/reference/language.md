@@ -486,7 +486,7 @@ These functions are always in scope without `use`:
 | `print(a, b, …)` | Writes the display form of each argument, separated by one space, to the host's output sink. |
 | `println(a, b, …)` | Same as `print`, then a newline. |
 | `type_of(x)` | Returns the type name as `str`: `"null"`, `"bool"`, `"int"`, `"float"`, `"str"`, `"vec"`, `"map"`, `"range"` or `"poof"`. |
-| `fail(message)` | Aborts the script with runtime error E04xx carrying `message`. |
+| `fail(message)` | Aborts the script with runtime error E04xx. `message` may be any value; the diagnostic carries its display form, cut at 1000 bytes, with characters that are unsafe to print escaped. |
 
 - Prelude functions are values: `type_of(print)` is `"poof"` and `print`
   displays as `<poof print>`. `print` and `println` return `null`.
@@ -724,7 +724,7 @@ Every failure is reported as a diagnostic:
 | E05xx | `budget` | Exceeded steps, call depth, allocation or deadline, or host interrupt. |
 | E06xx | `capability` | Ungranted tool. |
 | E07xx | `host` | A host tool returned an error or an invalid value. |
-| E08xx | `io` | CLI and I/O: unreadable file, invalid UTF-8, bad flags. |
+| E08xx | `io` | CLI, I/O and engine: unreadable file, invalid UTF-8, bad flags, a source that is too large, an engine that could not start a run, and an engine that stopped unexpectedly. None of these is the script's fault. |
 
 - `span` uses 1-based lines and columns (columns in chars) and is always
   present for E01–E06. It may be `null` for E07 and E08.
@@ -758,7 +758,7 @@ The host sets limits for each run. Exceeding one aborts the script with E05xx.
 
 | Budget | Counts | Default |
 |---|---|---|
-| Steps | Each statement executed and each expression evaluated. | 1,000,000 |
+| Steps | Each statement executed, each expression evaluated, each `for` iteration and each `else if` test. | 1,000,000 |
 | Call depth | Nesting of function calls, including recursion. | 128 |
 | Allocation | Bytes allocated for values and for output written by `print`/`println`, over the whole run. | 64 MiB |
 | Deadline | Wall-clock time. This is the only budget whose outcome can vary between runs. | none |
