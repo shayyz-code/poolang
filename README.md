@@ -254,13 +254,14 @@ just check-fast  # formatting, compilation, Clippy, and tests
 just check       # every check required before review
 ```
 
-`just check` also builds and tests the mdBook documentation, verifies the
+`just check` also builds the mdBook documentation, verifies the
 generated release workflow, and runs `cargo deny check`. Required tools and
 versions are listed in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Core Rust code lives in `src/`, executable language specifications in
-`tests/language_specs/`, sample programs in `examples/`, and documentation
-sources in `docs/src/`. Generated `docs/book/` and `public/` output is not
+Core Rust code lives in `src/`. The language contract is
+`docs/src/reference/language.md`, and the executable specification is the
+conformance corpus in `tests/conformance/`. Sample programs live in
+`examples/`, and documentation sources in `docs/src/`. Generated `docs/book/` and `public/` output is not
 tracked.
 
 Every change starts with a GitHub issue and a branch from `main`. Pull requests
