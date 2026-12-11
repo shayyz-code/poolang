@@ -63,7 +63,7 @@ and an MCP server will follow later.
 | --- | --- | --- |
 | v0.1.11 | Available | Small Rust tree-walking interpreter with legacy syntax, executable examples, and checked library APIs; no sandbox controls |
 | v0.2 | In progress | Agent sandbox: conventional syntax, host-granted capabilities and tools, budgets, deterministic execution, JSON diagnostics, Rust embedding API, and `poo run`/`poo check` |
-| Later | Not scheduled | Static checker, Python and WASM bindings, MCP server, and editor support |
+| Later | Not scheduled | Static type checker, Python and WASM bindings, MCP server, and editor support |
 
 There is no compatibility promise between the legacy syntax below and v0.2,
 and v0.2 will not include a legacy mode. See

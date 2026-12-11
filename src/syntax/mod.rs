@@ -21,5 +21,6 @@ mod parser;
 mod token;
 
 pub use lexer::lex;
+pub(crate) use lexer::quote;
 pub use parser::{MAX_NESTING, parse};
 pub use token::{Token, TokenKind};
