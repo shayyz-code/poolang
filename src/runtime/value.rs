@@ -12,6 +12,7 @@
 //! overflow the Rust stack.
 
 use super::display;
+use super::prelude::Prelude;
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::mem;
@@ -390,7 +391,6 @@ impl OrderedMap {
     /// The value of `key` for changing in place, inserting `null` at the
     /// end first if the key is missing. `None` only if the map's index and
     /// slots disagree, which they never do.
-    #[expect(dead_code, reason = "the evaluator assigns map keys")]
     pub(crate) fn slot(&mut self, key: &str) -> Option<&mut Value> {
         let slot = match self.index.get(key) {
             Some(&slot) => slot,
@@ -459,7 +459,6 @@ impl OrderedMap {
 
     /// The slots in insertion order, `None` for a removed entry. A slot's
     /// position stays valid until the map changes.
-    #[expect(dead_code, reason = "the evaluator iterates map keys")]
     pub(crate) fn slots(&self) -> &[Option<(Rc<str>, Value)>] {
         &self.slots
     }
@@ -654,7 +653,8 @@ impl Iterator for RangeIter {
     }
 }
 
-/// A function value: a top-level `poof` of the running script (§7). Functions are not closures, so the value
+/// A function value: a top-level `poof` of the running script, or a prelude
+/// function such as `print` (§7). Functions are not closures, so the value
 /// is just a reference to the function. It displays as `<poof name>`.
 #[derive(Clone)]
 pub struct FuncRef {
@@ -665,14 +665,14 @@ pub struct FuncRef {
 /// What a [`FuncRef`] calls. Host tools (#135) and the functions of the
 /// standard library modules add their own variants.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[expect(dead_code, reason = "the evaluator makes function values")]
 pub(crate) enum FuncTarget {
     /// The script's top-level function with this index, in source order.
     User(usize),
+    /// A prelude function.
+    Prelude(Prelude),
 }
 
 impl FuncRef {
-    #[expect(dead_code, reason = "the evaluator makes function values")]
     pub(crate) fn new(name: Rc<str>, target: FuncTarget) -> FuncRef {
         FuncRef { name, target }
     }
@@ -682,7 +682,6 @@ impl FuncRef {
         &self.name
     }
 
-    #[expect(dead_code, reason = "the evaluator calls function values")]
     pub(crate) fn target(&self) -> FuncTarget {
         self.target
     }

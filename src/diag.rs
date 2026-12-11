@@ -216,7 +216,7 @@ pub enum Kind {
     Capability,
     /// E07xx: a host tool failed or returned an invalid value.
     Host,
-    /// E08xx: CLI and I/O errors.
+    /// E08xx: CLI, I/O and engine errors.
     Io,
 }
 
@@ -430,7 +430,8 @@ pub mod codes {
         MISSING_RETURN = "E0410";
         /// E0411: a call to a method that the receiver's type does not have.
         UNKNOWN_METHOD = "E0411";
-        /// E0412: an argument outside the domain of a built-in, such as `.step(0)`.
+        /// E0412: an invalid method argument: the wrong count, type or value,
+        /// such as `.step(0)`.
         INVALID_ARGUMENT = "E0412";
         /// E0413: a method call on, or an index of, `null`.
         NULL_ACCESS = "E0413";
@@ -479,6 +480,11 @@ pub mod codes {
         INVALID_UTF8 = "E0803";
         /// E0804: invalid command-line usage, such as an unknown flag.
         BAD_USAGE = "E0804";
+        /// E0805: the engine could not start a run, for example because the
+        /// system refused to create the engine thread.
+        ENGINE_UNAVAILABLE = "E0805";
+        /// E0806: the engine stopped unexpectedly, which is a bug in PooLang.
+        INTERNAL_ERROR = "E0806";
     }
 
     // Fails the build if a code is not `E` followed by four digits in the
