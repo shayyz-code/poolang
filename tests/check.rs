@@ -104,6 +104,9 @@ fn spec_check_codes_are_check_codes() {
     let check_codes = [
         (codes::UNDECLARED_NAME, "E0301"),
         (codes::REDECLARED_NAME, "E0302"),
+        (codes::ASSIGN_TO_IMMUTABLE, "E0303"),
+        (codes::MUTATE_IMMUTABLE, "E0304"),
+        (codes::FUNCTION_CHANGES_TOP_LEVEL, "E0305"),
         (codes::TYPE_NAME_AS_NAME, "E0306"),
         (codes::UNKNOWN_MODULE_ITEM, "E0307"),
         (codes::WRONG_ARITY, "E0308"),
@@ -688,6 +691,318 @@ fn spec_check_imports_share_the_top_level_scope() {
     );
     // Imports may be shadowed in nested scopes.
     ok("use std::math::PI; { poo PI = 3; println(PI); }");
+}
+
+// ---------------------------------------------------------------------------
+// E0303, E0304 and E0305: mutability
+// ---------------------------------------------------------------------------
+
+#[test]
+fn spec_check_reports_assignment_to_an_immutable_binding() {
+    let error = fails_nth("poo x = 1;\nx = 2;", codes::ASSIGN_TO_IMMUTABLE, "x", 1);
+    assert_eq!(
+        error.message,
+        "cannot assign to `x`: it is not declared `mut`"
+    );
+    assert_eq!(hint(&error), "declare it as `poo mut x = ...`");
+
+    for op in ["=", "+=", "-=", "*=", "/=", "%="] {
+        let src = format!("poo n = 1;\nn {op} 2;");
+        fails_nth(&src, codes::ASSIGN_TO_IMMUTABLE, "n", 1);
+    }
+    fails_nth("{ poo y = 1; y = 2; }", codes::ASSIGN_TO_IMMUTABLE, "y", 1);
+    // The nearest binding decides, so an immutable shadow cannot be assigned.
+    fails_nth(
+        "poo mut x = 1; { poo x = 2; x = 3; }",
+        codes::ASSIGN_TO_IMMUTABLE,
+        "x",
+        2,
+    );
+}
+
+#[test]
+fn spec_check_reports_element_assignment_to_an_immutable_binding() {
+    let error = fails(
+        "poo v = [1];\nv[0] = 2;",
+        codes::ASSIGN_TO_IMMUTABLE,
+        "v[0]",
+    );
+    assert_eq!(
+        error.message,
+        "cannot assign to an element of `v`: it is not declared `mut`"
+    );
+    assert_eq!(hint(&error), "declare it as `poo mut v = ...`");
+
+    fails(
+        "poo m = {a: {b: 1}};\nm[\"a\"][\"b\"] += 1;",
+        codes::ASSIGN_TO_IMMUTABLE,
+        "m[\"a\"][\"b\"]",
+    );
+    // The target is reported before the index expressions are checked.
+    fails(
+        "poo v = [1];\nv[missing] = 2;",
+        codes::ASSIGN_TO_IMMUTABLE,
+        "v[missing]",
+    );
+}
+
+#[test]
+fn spec_check_allows_changing_mut_bindings() {
+    ok(r#"
+poo mut x = 1;
+x = 2;
+x += 1;
+poo mut grid = [[1, 2], [3, 4]];
+grid[0][1] = 5;
+grid[1][0] *= 2;
+poo mut m = {};
+m["k"] = {inner: [1]};
+m["k"]["inner"][0] -= 1;
+m["k"]["inner"].push(2);
+m["k"].remove("inner");
+poo mut v = [];
+v.push(1);
+v.insert(0, 2);
+v.extend([3]);
+poo first = v.remove(0);
+poo last = v.pop();
+v.clear();
+poo y = 1;
+{ poo mut y = 2; y = 3; }
+if true { x -= 1; }
+for i in 0..3 { v.push(i); }
+"#);
+}
+
+#[test]
+fn spec_check_reports_a_mutating_method_on_an_immutable_binding() {
+    for method in [
+        "push(1)",
+        "pop()",
+        "insert(0, 1)",
+        "remove(0)",
+        "extend([1])",
+        "clear()",
+    ] {
+        let src = format!("poo v = [1];\nv.{method};");
+        let name = method.split('(').next().unwrap();
+        let error = fails(&src, codes::MUTATE_IMMUTABLE, &format!("v.{name}"));
+        assert_eq!(
+            error.message,
+            format!("cannot call `{name}` on `v`: it is not declared `mut`")
+        );
+        assert_eq!(hint(&error), "declare it as `poo mut v = ...`");
+    }
+
+    let error = fails(
+        "poo m = {a: [1]};\nm[\"a\"].clear();",
+        codes::MUTATE_IMMUTABLE,
+        "m[\"a\"].clear",
+    );
+    assert_eq!(
+        error.message,
+        "cannot call `clear` on an element of `m`: it is not declared `mut`"
+    );
+
+    // In any expression, not only as a statement.
+    fails(
+        "poo v = [1];\nprintln(v.pop());",
+        codes::MUTATE_IMMUTABLE,
+        "v.pop",
+    );
+    fails(
+        "poo m = {k: 1};\npoo old = m.remove(\"k\") ?? 0;",
+        codes::MUTATE_IMMUTABLE,
+        "m.remove",
+    );
+}
+
+#[test]
+fn spec_check_allows_other_methods_and_mutating_methods_on_temporaries() {
+    ok(r#"
+poo v = [3, 1, 2];
+println(v.sorted(), v.len(), v.get(0), v.slice(0, 1), v.contains(1));
+poo m = {a: 1};
+println(m.keys(), m.get("a"), m.has("a"));
+println([1, 2].pop(), "a,b".split(",").pop(), v.sorted().clear());
+"#);
+}
+
+#[test]
+fn spec_check_parameters_change_only_when_declared_mut() {
+    let error = fails_nth(
+        "poof f(a: int) {\n    a = 2;\n}",
+        codes::ASSIGN_TO_IMMUTABLE,
+        "a",
+        1,
+    );
+    assert_eq!(hint(&error), "declare the parameter as `mut a: int`");
+
+    let error = fails(
+        "poof f(items: vec[int]) {\n    items.push(1);\n}",
+        codes::MUTATE_IMMUTABLE,
+        "items.push",
+    );
+    assert_eq!(
+        hint(&error),
+        "declare the parameter as `mut items: vec[int]`"
+    );
+
+    // A `mut` parameter is a local copy that may change.
+    ok(r#"
+poof bump(mut n: int, mut items: vec[int], mut m: map[str, int]) -> vec[int] {
+    n += 1;
+    items.push(n);
+    items[0] = n;
+    m["k"] = n;
+    m.clear();
+    return items;
+}
+"#);
+}
+
+#[test]
+fn spec_check_loop_variables_cannot_change() {
+    let error = fails_nth(
+        "for i in 0..3 {\n    i += 1;\n}",
+        codes::ASSIGN_TO_IMMUTABLE,
+        "i",
+        1,
+    );
+    assert_eq!(
+        error.message,
+        "cannot assign to `i`: a loop variable cannot be changed"
+    );
+    assert_eq!(
+        hint(&error),
+        "copy it into a mutable binding first, such as `poo mut value = i`"
+    );
+
+    fails(
+        "for row in [[1]] {\n    row.push(2);\n}",
+        codes::MUTATE_IMMUTABLE,
+        "row.push",
+    );
+    fails(
+        "for row in [[1]] {\n    row[0] = 2;\n}",
+        codes::ASSIGN_TO_IMMUTABLE,
+        "row[0]",
+    );
+    // The loop variable's scope surrounds the body's, and stays immutable.
+    fails_nth(
+        "for i in [1] { i = 2; }",
+        codes::ASSIGN_TO_IMMUTABLE,
+        "i",
+        1,
+    );
+    fails_nth(
+        "for i in [1] { { i = 2; } }",
+        codes::ASSIGN_TO_IMMUTABLE,
+        "i",
+        1,
+    );
+    ok("for i in [1] { poo mut i = i; i += 1; println(i); }");
+}
+
+#[test]
+fn spec_check_reports_assignment_to_a_function_module_or_constant() {
+    let error = fails("print = 1;", codes::ASSIGN_TO_IMMUTABLE, "print");
+    assert_eq!(error.message, "cannot assign to `print`: it is a function");
+    assert_eq!(
+        hint(&error),
+        "declare a new binding with another name, such as `poo value = ...`"
+    );
+
+    fails_nth("poof f() { }\nf = 1;", codes::ASSIGN_TO_IMMUTABLE, "f", 1);
+    let error = fails_nth(
+        "use std::math::PI;\nPI = 3.0;",
+        codes::ASSIGN_TO_IMMUTABLE,
+        "PI",
+        1,
+    );
+    assert_eq!(error.message, "cannot assign to `PI`: it is a constant");
+    let error = fails_nth(
+        "use std::math;\nmath[\"PI\"] = 3.0;",
+        codes::ASSIGN_TO_IMMUTABLE,
+        "math[\"PI\"]",
+        0,
+    );
+    assert_eq!(
+        error.message,
+        "cannot assign to an element of `math`: it is a module"
+    );
+    // Also inside a function: these are not top-level bindings.
+    fails_nth(
+        "poof f() {\n    f = 1;\n}",
+        codes::ASSIGN_TO_IMMUTABLE,
+        "f",
+        1,
+    );
+}
+
+#[test]
+fn spec_check_reports_a_function_that_changes_a_top_level_binding() {
+    let src = "poo mut total = 0;\npoof add(n: int) {\n    total += n;\n}";
+    let error = fails_nth(src, codes::FUNCTION_CHANGES_TOP_LEVEL, "total", 1);
+    assert_eq!(
+        error.message,
+        "function `add` cannot change the top-level binding `total`"
+    );
+    assert_eq!(
+        hint(&error),
+        "return the new value and assign it at the top level, such as `total = add(...)`"
+    );
+
+    // Whether or not the binding is `mut`, and wherever it is declared. The
+    // fix for a binding that is not `mut` needs it to be.
+    let error = fails_nth(
+        "poof f() { limit = 2; }\npoo limit = 1;",
+        codes::FUNCTION_CHANGES_TOP_LEVEL,
+        "limit",
+        0,
+    );
+    assert_eq!(
+        hint(&error),
+        "declare it as `poo mut limit = ...`, then return the new value and assign it at \
+         the top level, such as `limit = f(...)`"
+    );
+    fails(
+        "poo mut seen = {};\npoof mark(k: str) { seen[k] = true; }",
+        codes::FUNCTION_CHANGES_TOP_LEVEL,
+        "seen[k]",
+    );
+    let error = fails(
+        "poo mut log = [];\npoof note(s: str) {\n    if true { log.push(s); }\n}",
+        codes::FUNCTION_CHANGES_TOP_LEVEL,
+        "log.push",
+    );
+    assert_eq!(
+        error.message,
+        "function `note` cannot change the top-level binding `log`"
+    );
+}
+
+#[test]
+fn spec_check_functions_change_their_own_locals() {
+    ok(r#"
+poo mut total = 0;
+poo mut log = [];
+poof get() -> int { return total + log.len(); }
+poof local() -> int {
+    poo mut total = 1;
+    total += 1;
+    poo mut log = [total];
+    log.push(2);
+    return total;
+}
+poof param(mut total: int, mut log: vec[int]) -> int {
+    total += 1;
+    log.clear();
+    return total;
+}
+total = get() + local() + param(1, [2]);
+log.push(total);
+"#);
 }
 
 // ---------------------------------------------------------------------------
