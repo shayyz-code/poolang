@@ -147,6 +147,9 @@ digits    = digit { [ "_" ] digit } ;
 - `1e3`, `2.5E-4` and `1_000.5` are floats.
 - `1..5` lexes as `1`, `..`, `5` (a range), not as a float.
 - Float literals have type `float` (IEEE 754 binary64).
+- A float literal that overflows to infinity, such as `1e999`, is E01xx with a
+  hint giving the largest finite `float`, `1.7976931348623157e308`. A literal
+  too small to represent rounds to `0.0`: `1e-999` is `0.0`.
 
 ### 1.9 String literals
 
