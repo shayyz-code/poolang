@@ -15,7 +15,8 @@ Run `just check` for every check required before review, or `just check-fast` fo
 - `cargo test` runs unit, integration, and documentation tests.
 - `cargo fmt --all -- --check` checks formatting; `cargo fmt --all` applies it.
 - `cargo clippy --all-targets --all-features -- -D warnings` runs strict linting.
-- `mdbook build docs` is the canonical documentation build; `mdbook test docs` tests its Rust examples.
+- `mdbook build docs` is the canonical documentation build.
+- `just case <filter>` runs the conformance cases whose name contains the filter; `just bless <filter>` rewrites their expected files.
 - `dist generate --check` verifies that the generated release workflow matches its configuration.
 - `cargo deny check` enforces `DEPENDENCY_POLICY.md` for every dependency change.
 

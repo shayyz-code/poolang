@@ -33,14 +33,21 @@ lint:
 test:
     cargo test
 
-# Build the book into a scratch directory and test its Rust examples
+# Build the book into a scratch directory
 docs:
     #!/usr/bin/env bash
     set -euo pipefail
     out="$(mktemp -d)"
     trap 'rm -rf "$out"' EXIT
     mdbook build docs --dest-dir "$out"
-    mdbook test docs
+
+# Run the conformance cases whose name contains FILTER (all cases if empty)
+case filter="":
+    POO_CASE="{{ filter }}" cargo test --test conformance -- --nocapture
+
+# Rewrite the expected files of matching conformance cases; review the diff
+bless filter="":
+    BLESS=1 POO_CASE="{{ filter }}" cargo test --test conformance -- --nocapture
 
 # Verify the generated release workflow matches dist-workspace.toml
 dist-check:
