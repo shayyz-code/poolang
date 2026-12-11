@@ -17,6 +17,7 @@
 //!
 //! - [`diag`]: source spans, the diagnostic code catalogue, and human and JSON
 //!   rendering of diagnostics.
+//! - [`syntax`]: the v0.2 tokens and lexer ([`syntax::lex`]).
 //!
 //! ## Embedding API
 //!
@@ -43,6 +44,7 @@ pub mod errors;
 pub mod interpreter;
 pub mod lexer;
 pub mod parser;
+pub mod syntax;
 pub mod type_inference;
 pub mod visitor;
 
