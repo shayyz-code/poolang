@@ -1,0 +1,39 @@
+// Drops repeated webhook deliveries, keeping the first event for each id,
+// and counts the remaining events by type. A map with `true` values serves
+// as a set.
+
+poo events = [
+    {id: "e1", type: "push", repo: "core"},
+    {id: "e2", type: "issue", repo: "core"},
+    {id: "e1", type: "push", repo: "core"},
+    {id: "e3", type: "push", repo: "docs"},
+    {id: "e2", type: "issue", repo: "core"},
+    {id: "e4", type: "release", repo: "core"},
+];
+
+poof has_key(m: map[str, any], key: str) -> bool {
+    for k in m {
+        if k == key {
+            return true;
+        }
+    }
+    return false;
+}
+
+poo mut seen = {};
+poo mut by_type = {};
+poo mut duplicates = 0;
+for event in events {
+    if has_key(seen, event["id"]) {
+        duplicates += 1;
+        continue;
+    }
+    seen[event["id"]] = true;
+    if !has_key(by_type, event["type"]) {
+        by_type[event["type"]] = 0;
+    }
+    by_type[event["type"]] += 1;
+}
+
+println("kept", by_type, "and dropped", duplicates, "duplicates");
+return by_type;

@@ -1,0 +1,31 @@
+// Plans the retries for a flaky host tool: exponential backoff with a cap on
+// each delay and a budget for the total wait. Integer arithmetic keeps the
+// plan the same on every run.
+
+poo base_ms = 200;
+poo cap_ms = 3000;
+poo budget_ms = 10000;
+poo max_attempts = 8;
+
+poof min_int(a: int, b: int) -> int {
+    if a < b {
+        return a;
+    }
+    return b;
+}
+
+poo mut delay = base_ms;
+poo mut waited = 0;
+poo mut retries = 0;
+for attempt in 1..(max_attempts + 1) {
+    if waited + delay > budget_ms {
+        println("attempt", attempt, "would exceed the budget, so stop");
+        break;
+    }
+    waited += delay;
+    retries = attempt;
+    println("attempt", attempt, "waits", delay, "ms");
+    delay = min_int(delay * 2, cap_ms);
+}
+
+return {retries: retries, waited_ms: waited};

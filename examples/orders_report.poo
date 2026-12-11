@@ -1,0 +1,45 @@
+// Totals the billable orders per customer and returns the report.
+//
+// An agent would fetch the orders with a host tool such as
+// `tools::fetch_orders`; here they are inline so the script runs on its own.
+
+poo orders = [
+    {id: "A-1", customer: "ada", status: "paid", amount: 120.0, refunded: false},
+    {id: "A-2", customer: "lin", status: "paid", amount: 35.5, refunded: false},
+    {id: "A-3", customer: "ada", status: "paid", amount: 80.0, refunded: true},
+    {id: "A-4", customer: "sam", status: "pending", amount: 12.0, refunded: false},
+    {id: "A-5", customer: "lin", status: "paid", amount: 64.5, refunded: false},
+    {id: "A-6", customer: "ada", status: "paid", amount: 9.5, refunded: false},
+];
+
+poof is_billable(order: map[str, any]) -> bool {
+    return order["status"] == "paid" && !order["refunded"];
+}
+
+poof has_key(m: map[str, any], key: str) -> bool {
+    for k in m {
+        if k == key {
+            return true;
+        }
+    }
+    return false;
+}
+
+poo mut totals = {};
+for order in orders {
+    if !is_billable(order) {
+        continue;
+    }
+    poo customer = order["customer"];
+    if !has_key(totals, customer) {
+        totals[customer] = {orders: 0, amount: 0.0};
+    }
+    totals[customer]["orders"] += 1;
+    totals[customer]["amount"] += order["amount"];
+}
+
+for customer in totals {
+    println(customer, totals[customer]["orders"], totals[customer]["amount"]);
+}
+
+return totals;

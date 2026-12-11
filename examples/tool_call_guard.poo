@@ -1,0 +1,44 @@
+// Checks a tool call that a model proposed, fills in defaults and clamps the
+// limit before the host acts on it. A failed check stops the script with a
+// diagnostic that the model can read and fix.
+
+poo proposal = {
+    tool: "search",
+    args: {query: "rust sandbox", limit: 50, timeout_ms: null},
+};
+
+poo allowed_tools = ["search", "fetch_page"];
+poo defaults = {limit: 10, timeout_ms: 2000};
+poo max_limit = 20;
+
+poof check_tool(call: map[str, any]) {
+    for tool in allowed_tools {
+        if tool == call["tool"] {
+            return;
+        }
+    }
+    fail("the tool " + call["tool"] + " is not allowed");
+}
+
+poof check_query(call: map[str, any]) {
+    poo query = call["args"]["query"];
+    if type_of(query) != "str" || query == "" {
+        fail("args.query must be a non-empty string");
+    }
+}
+
+// Functions are values, so the checks can live in a list.
+for check in [check_tool, check_query] {
+    check(proposal);
+}
+
+poo mut call = {tool: proposal["tool"], query: proposal["args"]["query"]};
+for key in defaults {
+    call[key] = proposal["args"][key] ?? defaults[key];
+}
+if call["limit"] > max_limit {
+    println("limit", call["limit"], "is above", max_limit, "so it is clamped");
+    call["limit"] = max_limit;
+}
+
+return call;
