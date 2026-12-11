@@ -1,3 +1,0 @@
-use std::pout poutln;
-
-poutln("hi");

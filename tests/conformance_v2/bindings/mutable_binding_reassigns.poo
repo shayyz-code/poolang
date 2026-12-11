@@ -1,3 +1,0 @@
-poo mut count = 0;
-count = 5;
-println(count);

@@ -1,3 +1,0 @@
-poo v vec:int = [1, 2];
-v[0] = 9;
-return v;

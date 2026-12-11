@@ -1,1 +1,0 @@
-return "abc".nth_char_otherwise_(1, 'z');

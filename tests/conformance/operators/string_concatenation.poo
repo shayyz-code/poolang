@@ -1,3 +1,1 @@
-use std::poutln;
-
-poutln("Hello, " + "Poo" + "!");
+println("foo" + "bar", "" + "x");

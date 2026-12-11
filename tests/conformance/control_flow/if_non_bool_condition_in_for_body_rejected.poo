@@ -1,7 +1,0 @@
-use std::poutln;
-
-for i in 0..1 {
-    if 1 {
-        poutln("ran");
-    }
-}

@@ -1,4 +1,3 @@
-mut x <: 1;
-x = x + 1;
-x = x * 10;
-return x;
+poo mut count = 0;
+count = 5;
+println(count);

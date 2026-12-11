@@ -6,13 +6,8 @@
 //! and with diagnostics an LLM can read and act on. The core crate stays free of
 //! external dependencies.
 //!
-//! The `poo` CLI still runs the v0.1 tree-walking interpreter: a lexer
-//! ([`lexer`]), a parser that builds the AST ([`ast`], [`parser`]), and an
-//! interpreter ([`interpreter`]). Some inputs can still crash it instead of
-//! returning an error.
-//!
-//! The v0.2 core is built next to it, following
-//! `docs/src/reference/language.md`, and is embedded through [`Engine`]:
+//! The `poo` CLI runs the v0.2 core, which follows
+//! `docs/src/reference/language.md` and is embedded through [`Engine`]:
 //!
 //! - [`diag`]: source spans, the diagnostic code catalogue, and human and JSON
 //!   rendering of diagnostics.
@@ -44,7 +39,8 @@
 //! assert_eq!(error.code.as_str(), "E0303");
 //! ```
 //!
-//! The v0.1 functions remain until the CLI switches to the v0.2 core (#121):
+//! The v0.1 tree-walking interpreter ([`lexer`], [`ast`], [`parser`],
+//! [`interpreter`]) and its functions remain until they are removed:
 //!
 //! - [`run_source_checked`] runs source text and returns the program's result.
 //! - [`run_file_checked`] reads a file and runs it.

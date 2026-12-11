@@ -1,5 +1,1 @@
-poof boom() >> bool {
-    poo z <: 1 / 0;
-    return true;
-}
-return false and boom();
+println(false && fail("not evaluated"));

@@ -1,3 +1,0 @@
-use std::pout poutln;
-
-pout("x");

@@ -1,1 +1,0 @@
-#54 dynamic scoping: the callee reads the caller local y and prints 42.

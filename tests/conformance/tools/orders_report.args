@@ -1,0 +1,4 @@
+--allow
+tools::fetch_orders
+--tools
+tests/conformance/tools/fixtures.json

@@ -1,4 +1,0 @@
-use std::poutln;
-use math::PI;
-
-poutln(PI);
