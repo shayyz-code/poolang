@@ -22,6 +22,7 @@
 //! - [`check`]: the static checks that run before execution
 //!   ([`check::check`]): names, scopes, `mut`, function arity, `std` paths
 //!   and tool grants ([`check::Grants`]).
+//! - [`runtime`]: the v0.2 values ([`runtime::Value`]).
 //!
 //! ## Embedding API
 //!
@@ -49,6 +50,7 @@ pub mod errors;
 pub mod interpreter;
 pub mod lexer;
 pub mod parser;
+pub mod runtime;
 pub mod syntax;
 pub mod type_inference;
 pub mod visitor;
