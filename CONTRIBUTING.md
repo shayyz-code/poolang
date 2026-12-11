@@ -69,6 +69,7 @@ Run `just tools` to compare installed versions against the pinned ones.
    ```bash
    just check-fast  # formatting, compilation, Clippy, and tests
    just check       # everything required before review
+   just fuzz        # the never-panic harness with its summary; `just fuzz 0x1` picks a seed
    ```
 
 `just check` adds the mdBook build, the release workflow check, and `cargo deny check` to `just check-fast`; all of it must pass before review. Run `just` to list the individual recipes. `mdbook build docs` is the canonical documentation build command.
