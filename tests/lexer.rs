@@ -1,9 +1,8 @@
 //! Specs for the v0.2 front end: diagnostics (`spec_diag_*`) and the lexer
 //! (`spec_lexer_*`).
 //!
-//! The v0.2 core is built next to the v0.1 interpreter, whose specs live in
-//! `tests/language_specs/` until the cutover. The contract is
-//! `docs/src/reference/language.md`: §1 for the lexer and §11 for diagnostics.
+//! The contract is `docs/src/reference/language.md`: §1 for the lexer and
+//! §11 for diagnostics.
 
 use poo::diag::{Diagnostic, Kind, LineIndex, Span, codes};
 use poo::syntax::{Token, TokenKind, lex};
