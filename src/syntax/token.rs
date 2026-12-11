@@ -188,6 +188,15 @@ impl TokenKind {
         Some(kind)
     }
 
+    /// The spelling of a keyword token, such as `"poof"`, or `None` for any
+    /// other token.
+    pub(crate) fn keyword_text(&self) -> Option<&'static str> {
+        match self.spelling() {
+            Spelling::Keyword(word) => Some(word),
+            Spelling::Punctuation(_) | Spelling::Varies => None,
+        }
+    }
+
     /// How the token is spelled in source. The match is exhaustive, so a new
     /// token kind must be classified here.
     fn spelling(&self) -> Spelling {

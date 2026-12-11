@@ -999,7 +999,7 @@ fn is_invisible(ch: char) -> bool {
 
 /// Quotes source text for a message: in backticks, with invisible
 /// characters escaped and anything after `QUOTE_CHARS` chars elided.
-fn quote(text: &str) -> String {
+pub(super) fn quote(text: &str) -> String {
     let mut shown = String::new();
     for (count, ch) in text.chars().enumerate() {
         if count == QUOTE_CHARS {
