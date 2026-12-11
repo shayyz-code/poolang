@@ -5,15 +5,6 @@
 //! [`Diagnostic`](crate::diag::Diagnostic). The contract is §1 and §3–§9 of
 //! `docs/src/reference/language.md`.
 
-#![deny(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::indexing_slicing,
-    clippy::string_slice,
-    clippy::unreachable
-)]
-
 pub mod ast;
 mod lexer;
 mod parser;

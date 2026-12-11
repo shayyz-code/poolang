@@ -32,15 +32,6 @@
 //! [`MAX_NESTING`](crate::syntax::MAX_NESTING)), so the walk's recursion is
 //! bounded too.
 
-#![deny(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::indexing_slicing,
-    clippy::string_slice,
-    clippy::unreachable
-)]
-
 mod modules;
 mod suggest;
 mod walk;

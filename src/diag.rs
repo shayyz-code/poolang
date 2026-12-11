@@ -12,15 +12,6 @@
 //! rendering lets a control or bidirectional formatting character from the
 //! script reach the output raw.
 
-#![deny(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::indexing_slicing,
-    clippy::string_slice,
-    clippy::unreachable
-)]
-
 use std::borrow::Cow;
 use std::fmt;
 

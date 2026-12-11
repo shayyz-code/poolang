@@ -8,12 +8,16 @@
 //! is 0 on success, 1 for a diagnostic about the script (E01 to E07) and 2
 //! for an I/O or usage problem (E08).
 
+// The same lint wall as the library: the CLI reports problems as
+// diagnostics and never panics.
 #![deny(
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::panic,
     clippy::indexing_slicing,
     clippy::string_slice,
+    clippy::todo,
+    clippy::unimplemented,
     clippy::unreachable
 )]
 

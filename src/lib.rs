@@ -42,6 +42,20 @@
 //!   ([`runtime::run`]), the prelude, the output sink and the step and
 //!   call-depth budgets.
 
+// Untrusted, model-written scripts must never crash the host, so the crate
+// returns diagnostics instead of panicking and never indexes or slices
+// without a bounds check.
+#![deny(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing,
+    clippy::string_slice,
+    clippy::todo,
+    clippy::unimplemented,
+    clippy::unreachable
+)]
+
 pub mod check;
 pub mod diag;
 pub mod runtime;
