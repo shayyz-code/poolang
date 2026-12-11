@@ -8,6 +8,9 @@
 //! |---|---|
 //! | E0301 | a name that is not declared, with a near miss in the hint |
 //! | E0302 | a name declared twice in the same scope |
+//! | E0303 | an assignment, compound or to an element, to a binding that is not `mut` |
+//! | E0304 | a mutating method such as `v.push(x)` on a binding that is not `mut` |
+//! | E0305 | a function body that changes a top-level binding |
 //! | E0306 | a binding, parameter, loop variable or function named after a type |
 //! | E0307 | an unknown `std` module or item, or a module used as a value |
 //! | E0308 | a named function called with the wrong number of arguments |

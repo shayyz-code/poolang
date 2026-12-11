@@ -28,6 +28,9 @@ const TYPE_NAMES: [&str; 9] = [
     "int", "float", "bool", "str", "null", "any", "range", "vec", "map",
 ];
 
+/// The methods that change their receiver (§7.2).
+const MUTATING_METHODS: [&str; 6] = ["push", "pop", "insert", "remove", "extend", "clear"];
+
 /// What a name refers to.
 #[derive(Debug, Clone, Copy)]
 enum Entity<'a> {
@@ -73,7 +76,7 @@ struct TopEntry<'a> {
 /// What a name resolves to at one point of the walk.
 enum Lookup<'a> {
     /// A binding of a block, loop or function scope.
-    Local,
+    Local(Binding<'a>),
     /// An entry of the top-level scope.
     Top(Entity<'a>),
     /// A top-level `poo` that top-level code reads before the walk has passed
@@ -131,6 +134,47 @@ impl Params<'_> {
         match self {
             Params::User(params) => params.iter().map(|param| param.name.name.clone()).collect(),
             Params::Builtin(params) => params.iter().map(|name| (*name).to_string()).collect(),
+        }
+    }
+}
+
+/// A change to the binding at the root of a place.
+#[derive(Debug, Clone, Copy)]
+enum Change<'e> {
+    /// An assignment to the place, such as `x = 1;` or `v[0] += 1;`.
+    Assign(&'e Place),
+    /// A call of the mutating method `method` on the binding, or on an
+    /// element of it if `element`. `span` runs from the receiver to the
+    /// method name.
+    Method {
+        method: &'e str,
+        element: bool,
+        span: Span,
+    },
+}
+
+impl Change<'_> {
+    fn span(self) -> Span {
+        match self {
+            Change::Assign(place) => place.span,
+            Change::Method { span, .. } => span,
+        }
+    }
+
+    /// "assign to `x`", "assign to an element of `v`" or "call `push` on `v`".
+    fn action(self, root: &str) -> String {
+        let shown = quote(root);
+        match self {
+            Change::Assign(place) if place.indices.is_empty() => format!("assign to {shown}"),
+            Change::Assign(_) => format!("assign to an element of {shown}"),
+            Change::Method {
+                method,
+                element: false,
+                ..
+            } => format!("call {} on {shown}", quote(method)),
+            Change::Method { method, .. } => {
+                format!("call {} on an element of {shown}", quote(method))
+            }
         }
     }
 }
@@ -334,13 +378,10 @@ impl<'a> Checker<'a> {
         Ok(())
     }
 
+    /// Checks the target's binding, then the index expressions, then the
+    /// value.
     fn assign(&mut self, target: &'a Place, value: &'a Expr) -> CResult {
-        let root = &target.root;
-        match self.lookup(&root.name) {
-            Lookup::Local | Lookup::Top(_) => {}
-            Lookup::Later(declared) => return fail(declared_later(root, declared)),
-            Lookup::Missing => return fail(self.undeclared(root, Usage::Assign)),
-        }
+        self.changing(&target.root, Change::Assign(target))?;
         for index in &target.indices {
             self.expr(index)?;
         }
@@ -431,12 +472,34 @@ impl<'a> Checker<'a> {
         }
     }
 
+    /// Checks that the binding `root` names may change: it must be `mut`,
+    /// and a function may not change a top-level binding.
+    fn changing(&self, root: &Ident, change: Change<'_>) -> CResult {
+        match self.lookup(&root.name) {
+            Lookup::Local(binding) if binding.mutable => Ok(()),
+            Lookup::Local(binding) => fail(immutable(root, binding, change)),
+            Lookup::Top(Entity::Binding(binding)) if let Some(function) = self.function => {
+                fail(top_level_change(function, root, binding, change))
+            }
+            Lookup::Top(Entity::Binding(binding)) if binding.mutable => Ok(()),
+            Lookup::Top(Entity::Binding(binding)) => fail(immutable(root, binding, change)),
+            // A method call on a function or a module is the runtime's
+            // unknown-method error.
+            Lookup::Top(entity) => match change {
+                Change::Assign(_) => fail(not_a_binding(root, entity, change)),
+                Change::Method { .. } => Ok(()),
+            },
+            Lookup::Later(declared) => fail(declared_later(root, declared)),
+            Lookup::Missing => fail(self.undeclared(root, Usage::Assign)),
+        }
+    }
+
     // -- Names ---------------------------------------------------------------
 
     fn lookup(&self, name: &str) -> Lookup<'a> {
         for scope in self.scopes.iter().rev() {
-            if scope.bindings.contains_key(name) {
-                return Lookup::Local;
+            if let Some(binding) = scope.bindings.get(name) {
+                return Lookup::Local(*binding);
             }
         }
         match self.top.get(name) {
@@ -449,7 +512,7 @@ impl<'a> Checker<'a> {
     /// Checks a name read as a value or called.
     fn read(&self, name: &str, span: Span, usage: Usage) -> CResult {
         match self.lookup(name) {
-            Lookup::Local => Ok(()),
+            Lookup::Local(_) => Ok(()),
             Lookup::Top(Entity::Module(module)) => fail(module_as_value(name, module, span)),
             Lookup::Top(_) => Ok(()),
             Lookup::Later(declared) => fail(declared_later(&ident(name, span), declared)),
@@ -565,10 +628,11 @@ impl<'a> Checker<'a> {
                 self.expr(end)
             }
             ExprKind::Call { callee, args } => self.call(callee, args, expr.span),
-            ExprKind::Method { receiver, args, .. } => {
-                self.expr(receiver)?;
-                self.exprs(args)
-            }
+            ExprKind::Method {
+                receiver,
+                name,
+                args,
+            } => self.method(receiver, name, args),
             ExprKind::Index { target, index } => {
                 self.expr(target)?;
                 self.expr(index)
@@ -582,6 +646,41 @@ impl<'a> Checker<'a> {
         match self.resolve_path(segments, span, false)? {
             Target::Module(module) => fail(module_as_value(&path_text(segments), module, span)),
             Target::Item(..) => Ok(()),
+        }
+    }
+
+    /// Checks the receiver, then that a mutating method may change it, then
+    /// the arguments.
+    fn method(&mut self, receiver: &'a Expr, name: &'a Ident, args: &'a [Expr]) -> CResult {
+        self.expr(receiver)?;
+        if MUTATING_METHODS.contains(&name.name.as_str()) {
+            self.mutating_method(receiver, name)?;
+        }
+        self.exprs(args)
+    }
+
+    /// Checks a mutating method call whose receiver is a binding or an
+    /// element of one. Any other receiver is a temporary value, which may
+    /// change freely.
+    fn mutating_method(&self, receiver: &Expr, name: &Ident) -> CResult {
+        let mut current = receiver;
+        let mut element = false;
+        loop {
+            match &current.kind {
+                ExprKind::Ident(root) => {
+                    let change = Change::Method {
+                        method: &name.name,
+                        element,
+                        span: receiver.span.to(name.span),
+                    };
+                    return self.changing(&ident(root, current.span), change);
+                }
+                ExprKind::Index { target, .. } => {
+                    current = target;
+                    element = true;
+                }
+                _ => return Ok(()),
+            }
         }
     }
 
@@ -899,6 +998,86 @@ fn slip_hint(name: &str, usage: Usage) -> Option<String> {
         ("tools", _) => Some("write a full tool path, such as `tools::search`".to_string()),
         _ => None,
     }
+}
+
+/// E0303 or E0304 for a change to a binding that is not `mut`.
+fn immutable(root: &Ident, binding: Binding<'_>, change: Change<'_>) -> Diagnostic {
+    let code = match change {
+        Change::Assign(_) => codes::ASSIGN_TO_IMMUTABLE,
+        Change::Method { .. } => codes::MUTATE_IMMUTABLE,
+    };
+    let name = &root.name;
+    let (reason, hint) = match binding.origin {
+        Origin::Let => (
+            "it is not declared `mut`",
+            format!("declare it as {}", quote(&format!("poo mut {name} = ..."))),
+        ),
+        Origin::Param(ty) => (
+            "it is not declared `mut`",
+            format!(
+                "declare the parameter as {}",
+                quote(&format!("mut {name}: {ty}"))
+            ),
+        ),
+        Origin::Loop => (
+            "a loop variable cannot be changed",
+            format!(
+                "copy it into a mutable binding first, such as {}",
+                quote(&format!("poo mut value = {name}"))
+            ),
+        ),
+    };
+    Diagnostic::new(code, format!("cannot {}: {reason}", change.action(name)))
+        .with_span(change.span())
+        .with_hint(hint)
+}
+
+/// E0303 for an assignment to a function, module or constant.
+fn not_a_binding(root: &Ident, entity: Entity<'_>, change: Change<'_>) -> Diagnostic {
+    let what = match entity {
+        Entity::Builtin(Item {
+            kind: ItemKind::Constant,
+            ..
+        }) => "a constant",
+        Entity::Module(_) => "a module",
+        Entity::Binding(_) | Entity::Function(_) | Entity::Builtin(_) => "a function",
+    };
+    Diagnostic::new(
+        codes::ASSIGN_TO_IMMUTABLE,
+        format!("cannot {}: it is {what}", change.action(&root.name)),
+    )
+    .with_span(change.span())
+    .with_hint("declare a new binding with another name, such as `poo value = ...`")
+}
+
+/// E0305 for a function body that changes a top-level binding. The fix is
+/// an assignment at the top level, which needs the binding to be `mut`.
+fn top_level_change(
+    function: &FnDecl,
+    root: &Ident,
+    binding: Binding<'_>,
+    change: Change<'_>,
+) -> Diagnostic {
+    let assignment = quote(&format!("{} = {}(...)", root.name, function.name.name));
+    let hint = if binding.mutable {
+        format!("return the new value and assign it at the top level, such as {assignment}")
+    } else {
+        format!(
+            "declare it as {}, then return the new value and assign it at the top level, \
+             such as {assignment}",
+            quote(&format!("poo mut {} = ...", root.name))
+        )
+    };
+    Diagnostic::new(
+        codes::FUNCTION_CHANGES_TOP_LEVEL,
+        format!(
+            "function {} cannot change the top-level binding {}",
+            quote(&function.name.name),
+            quote(&root.name)
+        ),
+    )
+    .with_span(change.span())
+    .with_hint(hint)
 }
 
 /// E0301 for a read of a binding before the walk has passed its declaration

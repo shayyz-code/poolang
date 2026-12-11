@@ -391,9 +391,11 @@ pub mod codes {
         UNDECLARED_NAME = "E0301";
         /// E0302: a declaration of a name that already exists in the same scope.
         REDECLARED_NAME = "E0302";
-        /// E0303: an assignment to a binding that is not `mut`.
+        /// E0303: an assignment to a binding that is not `mut`, including a
+        /// compound assignment and an assignment to an element or key.
         ASSIGN_TO_IMMUTABLE = "E0303";
-        /// E0304: an element or key assignment, or a mutating method call, on a non-`mut` binding.
+        /// E0304: a mutating method call, such as `v.push(x)`, on a binding
+        /// that is not `mut` or on an element of one.
         MUTATE_IMMUTABLE = "E0304";
         /// E0305: a function body that assigns to or changes a top-level binding.
         FUNCTION_CHANGES_TOP_LEVEL = "E0305";
