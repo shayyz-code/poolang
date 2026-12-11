@@ -12,6 +12,12 @@
 //! and structured diagnostics are not implemented yet, and some inputs can still
 //! crash the interpreter instead of returning an error.
 //!
+//! The v0.2 core is being built next to it, following
+//! `docs/src/reference/language.md`, and is not used by the CLI yet:
+//!
+//! - [`diag`]: source spans, the diagnostic code catalogue, and human and JSON
+//!   rendering of diagnostics.
+//!
 //! ## Embedding API
 //!
 //! - [`run_source_checked`] runs source text and returns the program's result.
@@ -32,6 +38,7 @@
 //! ```
 
 pub mod ast;
+pub mod diag;
 pub mod errors;
 pub mod interpreter;
 pub mod lexer;
