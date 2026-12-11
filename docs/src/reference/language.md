@@ -33,7 +33,8 @@ sub-codes are listed in `src/diag.rs`.
 ### 1.1 Source text
 
 - Source is UTF-8. A leading byte-order mark is ignored. A file that is not
-  valid UTF-8 is rejected with E08xx before lexing.
+  valid UTF-8 is rejected with E08xx before lexing, and so is a source of
+  4294967295 bytes (just under 4 GiB) or more.
 - Line terminators are `\n` and `\r\n`. Whitespace is space, tab, CR and LF.
   Any other character outside a string or comment that is not part of a token
   (including other Unicode whitespace) is error E01xx.
@@ -178,9 +179,9 @@ An unterminated string is E01xx and the span points at the opening quote.
 ```
 
 Tokens are formed by longest match. `++`, `--`, `**`, `===`, `!==`, `=>`,
-`<:`, `>>` and `..=` are not tokens; each produces E02xx with a hint (`x += 1`,
-`x -= 1`, `std::math::pow`, `==`, `!=`, "declare a named function with
-`poof`", `=`, `->`, `a..(b + 1)`).
+`<:`, `>>`, `..=` and `...` are not tokens; each produces E02xx with a hint
+(`x += 1`, `x -= 1`, `std::math::pow`, `==`, `!=`, "declare a named function
+with `poof`", `=`, `->`, `a..(b + 1)`, `a..b`).
 
 ## 2. Types
 
