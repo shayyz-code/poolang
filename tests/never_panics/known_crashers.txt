@@ -14,4 +14,4 @@
 #   POO_FUZZ_INCLUDE_KNOWN=1 POO_FUZZ_ONLY=<generator> cargo test --test never_panics
 # (a remaining stack overflow still aborts the run).
 #
-# The v0.2 lexer has no known crashers, so there are no entries.
+# The v0.2 lexer and parser have no known crashers, so there are no entries.

@@ -1,25 +1,33 @@
-//! Never-panic harness for the v0.2 lexer and diagnostics.
+//! Never-panic harness for the v0.2 lexer, parser and diagnostics.
 //!
-//! Untrusted, model-written source must never crash the host, so lexing must
-//! return tokens or a `Diagnostic` instead of panicking on any input. This
-//! harness feeds `poo::syntax::lex` with:
+//! Untrusted, model-written source must never crash the host, so lexing and
+//! parsing must return a result or a `Diagnostic` instead of panicking or
+//! overflowing the stack on any input. This harness feeds
+//! `poo::syntax::lex` and `poo::syntax::parse` with:
 //!
 //! - every char-boundary prefix of the built-in v0.2 seed programs and of
 //!   every `examples/*.poo` and `tests/conformance/**/*.poo` file,
 //! - random edits of those texts,
 //! - random sequences of v0.2 tokens, slip operators and statement fragments,
+//! - random valid v0.2 programs built from the grammar, and random edits of
+//!   them,
 //! - random Unicode text, and
-//! - pathological inputs (deep nesting, 1 MiB of whitespace, comments,
-//!   strings, escapes or tokens, huge literals, non-ASCII text, a BOM,
-//!   control characters, unterminated literals).
+//! - pathological inputs (deep nesting of every kind, long operator and
+//!   postfix chains, 1 MiB of whitespace, comments, strings, escapes or
+//!   tokens, huge literals, non-ASCII text, a BOM, control characters,
+//!   unterminated literals).
 //!
-//! Every input runs inside `catch_unwind` on a worker thread with a fixed
-//! stack. Besides not panicking, the result must be well formed:
+//! Every input runs inside `catch_unwind` on a worker thread with a 2 MiB
+//! stack, the default for a spawned Rust thread. Besides not panicking, the
+//! result must be well formed:
 //!
 //! - tokens end with one `Eof` at the end of the input; spans are in order, in
 //!   bounds and on char boundaries; the text between tokens is only
 //!   whitespace and comments; and (for inputs up to 64 KiB) each token's text
 //!   lexes on its own to the same single token;
+//! - `parse` fails exactly when `lex` does, with the same diagnostic; every
+//!   span in a parsed tree lies inside the span of its parent; and the
+//!   generated valid programs parse;
 //! - a diagnostic has a lexer or parser code, a span, a bounded message and
 //!   hint, and renders as text and JSON with no control or bidirectional
 //!   formatting character from the input (other than line breaks and tabs in
@@ -44,7 +52,8 @@
 //!   `POO_FUZZ_ONLY=huge_whitespace`.
 
 use poo::diag::{Diagnostic, Kind, Span, codes};
-use poo::syntax::{Token, TokenKind, lex};
+use poo::syntax::ast::{Block, Else, Expr, ExprKind, Program, Stmt, StmtKind, Type, TypeKind};
+use poo::syntax::{Token, TokenKind, lex, parse};
 use std::cell::RefCell;
 use std::fmt::Write as _;
 use std::panic::{self, AssertUnwindSafe};
@@ -55,7 +64,9 @@ use std::time::{Duration, Instant};
 
 const DEFAULT_SEED: u64 = 0xB00C_AFE5_EED0_0117;
 const DEFAULT_ITERS: usize = 5_000;
-const WORKER_STACK_BYTES: usize = 8 * 1024 * 1024;
+/// The default stack of a spawned Rust thread, where a host is likely to
+/// run a script. The parser's nesting limit must hold in it in debug builds.
+const WORKER_STACK_BYTES: usize = 2 * 1024 * 1024;
 const HANG_TIMEOUT: Duration = Duration::from_secs(30);
 const MAX_REPORTED_FAILURES: usize = 10;
 const MINIMIZE_BUDGET: Duration = Duration::from_secs(2);
@@ -72,18 +83,32 @@ const MAX_RENDERED_LINE_CHARS: usize = MAX_MESSAGE_CHARS + 64;
 const MAX_CARETS: usize = 120;
 const KNOWN_CRASHERS: &str = include_str!("never_panics/known_crashers.txt");
 
-/// Lexes `source` and checks that the result is well formed. Panics, which
-/// the harness records as a failure, if an invariant does not hold.
-fn lex_source(source: &str) {
+/// Lexes and parses `source` and checks that the results are well formed.
+/// Panics, which the harness records as a failure, if an invariant does not
+/// hold.
+fn check_source(source: &str) {
     let small = source.len() <= PROBE_LIMIT_BYTES;
-    match lex(source) {
+    let lexed = lex(source);
+    match &lexed {
         Ok(tokens) => {
-            check_tokens(source, &tokens);
+            check_tokens(source, tokens);
             if small {
-                check_tokens_relex(source, &tokens);
+                check_tokens_relex(source, tokens);
             }
         }
-        Err(diagnostic) => check_diagnostic(source, &diagnostic),
+        Err(diagnostic) => check_diagnostic(source, diagnostic),
+    }
+    // `parse` lexes first, so after a lexical error it can only return that
+    // error. Checking that on small inputs saves lexing huge ones twice.
+    if lexed.is_ok() || small {
+        match (parse(source), lexed) {
+            (Ok(program), Ok(_)) => check_program(source, &program),
+            (Err(diagnostic), Ok(_)) => check_diagnostic(source, &diagnostic),
+            (Err(diagnostic), Err(lex_error)) => {
+                assert_eq!(diagnostic, lex_error, "parse must return the lexer's error");
+            }
+            (Ok(_), Err(lex_error)) => panic!("parse succeeded but lex failed: {lex_error:?}"),
+        }
     }
     if small {
         probe_rendering(source);
@@ -253,12 +278,12 @@ fn check_json(json: &str) {
 fn check_diagnostic(source: &str, diagnostic: &Diagnostic) {
     assert!(
         matches!(diagnostic.kind(), Kind::Lex | Kind::Parse),
-        "the lexer returned a {} diagnostic: {diagnostic:?}",
+        "lexing or parsing returned a {} diagnostic: {diagnostic:?}",
         diagnostic.kind().as_str()
     );
     let span = diagnostic
         .span
-        .unwrap_or_else(|| panic!("a lexer diagnostic has no span: {diagnostic:?}"));
+        .unwrap_or_else(|| panic!("a syntax diagnostic has no span: {diagnostic:?}"));
     check_span(source, span, "diagnostic");
     assert!(
         !diagnostic.message.is_empty(),
@@ -293,6 +318,184 @@ fn check_diagnostic(source: &str, diagnostic: &Diagnostic) {
         "malformed JSON rendering: {json}"
     );
     check_json(&json);
+}
+
+/// Checks that every span in `program` is in bounds and inside its parent's
+/// span, that statements are in source order, and that the S-expression
+/// form renders.
+fn check_program(source: &str, program: &Program) {
+    let whole = Span::new(0, source_len(source));
+    check_stmts(source, whole, &program.stmts);
+    if source.len() <= PROBE_LIMIT_BYTES {
+        let _ = program.sexpr();
+    }
+}
+
+fn check_inside(source: &str, parent: Span, span: Span, what: &str) {
+    check_span(source, span, what);
+    assert!(
+        parent.start <= span.start && span.end <= parent.end,
+        "{what} span {span:?} is outside its parent {parent:?}"
+    );
+}
+
+fn check_stmts(source: &str, parent: Span, stmts: &[Stmt]) {
+    let mut previous_end = parent.start;
+    for stmt in stmts {
+        check_inside(source, parent, stmt.span, "statement");
+        assert!(
+            stmt.span.start >= previous_end,
+            "statements overlap or go backwards at {:?}",
+            stmt.span
+        );
+        previous_end = stmt.span.end;
+        check_stmt(source, stmt);
+    }
+}
+
+fn check_block(source: &str, parent: Span, block: &Block) {
+    check_inside(source, parent, block.span, "block");
+    check_stmts(source, block.span, &block.stmts);
+}
+
+fn check_stmt(source: &str, stmt: &Stmt) {
+    let at = stmt.span;
+    match &stmt.kind {
+        StmtKind::Use(decl) => {
+            for ident in decl.path.iter().chain(decl.items.iter().flatten()) {
+                check_inside(source, at, ident.span, "use name");
+            }
+        }
+        StmtKind::Let {
+            name, ty, value, ..
+        } => {
+            check_inside(source, at, name.span, "binding name");
+            if let Some(ty) = ty {
+                check_type(source, at, ty);
+            }
+            check_expr(source, at, value);
+        }
+        StmtKind::Assign { target, value, .. } => {
+            check_inside(source, at, target.span, "assignment target");
+            check_inside(source, target.span, target.root.span, "assignment root");
+            for index in &target.indices {
+                check_expr(source, target.span, index);
+            }
+            check_expr(source, at, value);
+        }
+        StmtKind::Expr(expr) => check_expr(source, at, expr),
+        StmtKind::If {
+            cond,
+            then_block,
+            else_branch,
+        } => {
+            check_expr(source, at, cond);
+            check_block(source, at, then_block);
+            match else_branch.as_deref() {
+                Some(Else::Block(block)) => check_block(source, at, block),
+                Some(Else::If(nested)) => {
+                    check_inside(source, at, nested.span, "else if");
+                    assert!(
+                        matches!(nested.kind, StmtKind::If { .. }),
+                        "`else if` must hold an `if`"
+                    );
+                    check_stmt(source, nested);
+                }
+                None => {}
+            }
+        }
+        StmtKind::While { cond, body } => {
+            check_expr(source, at, cond);
+            check_block(source, at, body);
+        }
+        StmtKind::For { var, iter, body } => {
+            check_inside(source, at, var.span, "loop variable");
+            check_expr(source, at, iter);
+            check_block(source, at, body);
+        }
+        StmtKind::Break | StmtKind::Continue | StmtKind::Return(None) => {}
+        StmtKind::Return(Some(value)) => check_expr(source, at, value),
+        StmtKind::Fn(decl) => {
+            check_inside(source, at, decl.name.span, "function name");
+            for param in &decl.params {
+                check_inside(source, at, param.name.span, "parameter name");
+                check_type(source, at, &param.ty);
+            }
+            if let Some(ret) = &decl.ret {
+                check_type(source, at, ret);
+            }
+            check_block(source, at, &decl.body);
+        }
+        StmtKind::Block(block) => check_block(source, at, block),
+    }
+}
+
+fn check_type(source: &str, parent: Span, ty: &Type) {
+    check_inside(source, parent, ty.span, "type");
+    match &ty.kind {
+        TypeKind::Vec(inner) | TypeKind::Optional(inner) => check_type(source, ty.span, inner),
+        TypeKind::Map { key, value } => {
+            check_type(source, ty.span, key);
+            check_type(source, ty.span, value);
+        }
+        _ => {}
+    }
+}
+
+fn check_expr(source: &str, parent: Span, expr: &Expr) {
+    check_inside(source, parent, expr.span, "expression");
+    let at = expr.span;
+    match &expr.kind {
+        ExprKind::Vec(items) => items.iter().for_each(|item| check_expr(source, at, item)),
+        ExprKind::Map(entries) => {
+            for (key, value) in entries {
+                check_inside(source, at, key.span, "map key");
+                check_expr(source, at, value);
+            }
+        }
+        ExprKind::Path(segments) => {
+            assert!(segments.len() >= 2, "a path has two or more segments");
+            for segment in segments {
+                check_inside(source, at, segment.span, "path segment");
+            }
+        }
+        ExprKind::Unary { expr, .. } => check_expr(source, at, expr),
+        ExprKind::Binary { lhs, rhs, .. }
+        | ExprKind::Range {
+            start: lhs,
+            end: rhs,
+        }
+        | ExprKind::Index {
+            target: lhs,
+            index: rhs,
+        } => {
+            check_expr(source, at, lhs);
+            check_expr(source, at, rhs);
+        }
+        ExprKind::Call { callee, args } => {
+            check_expr(source, at, callee);
+            args.iter().for_each(|arg| check_expr(source, at, arg));
+        }
+        ExprKind::Method {
+            receiver,
+            name,
+            args,
+        } => {
+            check_expr(source, at, receiver);
+            check_inside(source, at, name.span, "method name");
+            args.iter().for_each(|arg| check_expr(source, at, arg));
+        }
+        ExprKind::Field { target, name } => {
+            check_expr(source, at, target);
+            check_inside(source, at, name.span, "field name");
+        }
+        ExprKind::Null
+        | ExprKind::Bool(_)
+        | ExprKind::Int(_)
+        | ExprKind::Float(_)
+        | ExprKind::Str(_)
+        | ExprKind::Ident(_) => {}
+    }
 }
 
 /// Renders diagnostics whose spans are reversed, past the end, or inside a
@@ -514,10 +717,42 @@ return totals;
          poo r = (0..10).step(2).rev();\n\
          poo n = 1.to_float() / 3.0 - -2.5 % 1.0;\n\
          poo mut i = 0;\n\
-         while i < 10 && !(i >= 5 || i == 7) { i += 1; i -= 0; i *= 1; i /= 1; i %= 9; }\n\
-         if i != 3 { println(i, n ?? null); } else { break; }\n\
+         while i < 10 && !(i >= 5 || i == 7) { i += 1; i -= 0; i *= 1; i /= 1; i %= 9; break; }\n\
+         if i != 3 { println(i, n ?? null); } else { println(-i); }\n\
          for x in [true, false, null] { continue; }\n\
          return {\"a\": [1, 2], b: {}, 'c': std::json::stringify(f)};\n",
+    ),
+    (
+        "seed:statements",
+        r#"use std::math::{sqrt, PI,};
+use std::json;
+
+poof norm(mut p: map[str, float], scale: float?) -> float {
+    p["x"] *= scale ?? 1.0;
+    return sqrt(p["x"] * p["x"] + p["y"] * p["y"]);
+}
+
+poof walk(grid: vec[vec[int]], limit: int) {
+    for row in grid {
+        for cell in row {
+            if cell > limit { break; } else if cell == 0 { continue; } else { println(cell); }
+        }
+    }
+}
+
+poo mut seen: map[str, bool] = {if: true, and: false, "two words": true};
+poo mut stack: vec[any] = [1, 2.5, "s", null, [], {}];
+{
+    poo inner = (0..10).step(2).to_vec();
+    stack[0] = inner.len() - -1;
+}
+while stack.len() > 0 && !seen.has("done") {
+    poo top = stack.pop() ?? null;
+    seen["done"] = top == null || type_of(top) != "int";
+}
+poo r = json::stringify({point: {x: 3.0, y: 4.0}, n: norm({x: 3.0, y: 4.0}, null)});
+return [r, PI, std::math::E, tools::search({q: "x", limit: 1})];
+"#,
     ),
 ];
 
@@ -602,6 +837,14 @@ const TOKENS: &[&str] = &[
     "not",
     "None",
     "pub",
+    "step",
+    "otherwise",
+    "class",
+    "lambda",
+    // Slip type names, which the parser rejects in type position.
+    "string",
+    "void",
+    "list",
     // Numbers, valid and not.
     "0",
     "1",
@@ -899,6 +1142,20 @@ const PHRASES: &[&str] = &[
     "v.push(1)",
     "(0..10).step(2)",
     "[1, 2][0]",
+    "a < b < c",
+    "c ? 1 : 2",
+    "x and y",
+    "poo a = b = 1;",
+    "if x = 1 {",
+    "a.b = 1;",
+    "struct P {",
+    "} elif x {",
+    "} else {",
+    "break;",
+    "continue;",
+    "f() = 1;",
+    "{a: 1, a: 2}",
+    "poo s: string = ",
     "{\"k\": 1, s: 'v'}",
     "1 + 2 * 3 % 4",
     "a ?? b",
@@ -943,8 +1200,392 @@ fn random_unicode(rng: &mut Rng) -> String {
     out
 }
 
+// ---------------------------------------------------------------------------
+// Valid programs from the grammar
+// ---------------------------------------------------------------------------
+
+const NAMES: &[&str] = &[
+    "a", "b", "x", "i", "n", "total", "items", "point", "result", "_tmp",
+];
+const MEMBER_NAMES: &[&str] = &["len", "push", "get", "has", "step", "and", "x", "keys"];
+const MAP_KEYS: &[&str] = &[
+    "a", "\"b c\"", "if", "step", "\"\"", "name", "'q'", "poo", "self", "struct",
+];
+const LITERALS: &[&str] = &[
+    "0",
+    "42",
+    "9_223_372_036_854_775_807",
+    "1.5",
+    "2.0e-3",
+    "true",
+    "false",
+    "null",
+    "\"text\"",
+    "\"esc\\n\\u{1F600}\"",
+    "'single'",
+    "\"မြန်မာ\"",
+];
+const CALLEES: &[&str] = &[
+    "f",
+    "println",
+    "std::math::sqrt",
+    "tools::search",
+    "json::parse",
+];
+const SIMPLE_TYPES: &[&str] = &["int", "float", "bool", "str", "null", "any", "range"];
+const ASSIGN_OPS: &[&str] = &["=", "+=", "-=", "*=", "/=", "%="];
+/// The binary operators of §4.1 and their precedence levels.
+const BINARY_OPS: &[(&str, u8)] = &[
+    ("??", 1),
+    ("||", 2),
+    ("&&", 3),
+    ("==", 4),
+    ("!=", 4),
+    ("<", 5),
+    ("<=", 5),
+    (">", 5),
+    (">=", 5),
+    ("..", 6),
+    ("+", 7),
+    ("-", 7),
+    ("*", 8),
+    ("/", 8),
+    ("%", 8),
+];
+/// Levels above the binary operators: unary operators, then postfix
+/// operators and primary expressions.
+const UNARY_LEVEL: u8 = 9;
+const POSTFIX_LEVEL: u8 = 10;
+
+/// Generated expression text and the precedence level of its top operator.
+struct Piece {
+    text: String,
+    level: u8,
+    /// A number literal, which needs parentheses before `.`: `(1).len()`.
+    number: bool,
+}
+
+impl Piece {
+    fn atom(text: impl Into<String>) -> Self {
+        Piece {
+            text: text.into(),
+            level: POSTFIX_LEVEL,
+            number: false,
+        }
+    }
+
+    /// The text, in parentheses unless its level is at least `level`.
+    fn at_least(self, level: u8) -> String {
+        if self.level >= level {
+            self.text
+        } else {
+            format!("({})", self.text)
+        }
+    }
+}
+
+/// Builds random programs that are valid v0.2 syntax: `use` comes first,
+/// `poof` only at the top level, `break` and `continue` only in loops, no
+/// chained comparisons or ranges, no duplicate map keys, and nesting far
+/// below `MAX_NESTING`. Each one must parse.
+struct Grammar<'a> {
+    rng: &'a mut Rng,
+    out: String,
+    indent: usize,
+}
+
+impl Grammar<'_> {
+    fn program(rng: &mut Rng) -> String {
+        let mut grammar = Grammar {
+            rng,
+            out: String::new(),
+            indent: 0,
+        };
+        for _ in 0..grammar.rng.below(3) {
+            let decl = grammar.use_decl();
+            grammar.line(&decl);
+        }
+        for _ in 0..grammar.rng.range(1, 6) {
+            if grammar.rng.below(4) == 0 {
+                grammar.function();
+            } else {
+                grammar.statement(3, false);
+            }
+        }
+        grammar.out
+    }
+
+    fn name(&mut self) -> &'static str {
+        self.rng.pick(NAMES)
+    }
+
+    fn line(&mut self, text: &str) {
+        for _ in 0..self.indent {
+            self.out.push_str("    ");
+        }
+        self.out.push_str(text);
+        self.out.push('\n');
+    }
+
+    fn use_decl(&mut self) -> String {
+        match self.rng.below(3) {
+            0 => "use std::json;".to_string(),
+            1 => format!("use tools::{};", self.name()),
+            _ => {
+                let items: Vec<&str> = NAMES.iter().take(self.rng.range(1, 4)).copied().collect();
+                let trailing = if self.rng.below(2) == 0 { "," } else { "" };
+                format!("use std::math::{{{}{trailing}}};", items.join(", "))
+            }
+        }
+    }
+
+    fn ty(&mut self, depth: usize) -> String {
+        let base = match self.rng.below(if depth == 0 { 1 } else { 4 }) {
+            0 => self.rng.pick(SIMPLE_TYPES).to_string(),
+            1 => format!("vec[{}]", self.ty(depth - 1)),
+            2 => format!("map[str, {}]", self.ty(depth - 1)),
+            _ => format!("map[{}, {}]", self.ty(depth - 1), self.ty(depth - 1)),
+        };
+        if self.rng.below(4) == 0 {
+            format!("{base}?")
+        } else {
+            base
+        }
+    }
+
+    fn function(&mut self) {
+        let params: Vec<String> = (0..self.rng.below(4))
+            .map(|index| {
+                let mutable = if self.rng.below(3) == 0 { "mut " } else { "" };
+                format!("{mutable}p{index}: {}", self.ty(2))
+            })
+            .collect();
+        let ret = match self.rng.below(2) {
+            0 => String::new(),
+            _ => format!(" -> {}", self.ty(2)),
+        };
+        let header = format!("poof {}({}){ret} {{", self.name(), params.join(", "));
+        self.line(&header);
+        self.body(3, false);
+        self.line("}");
+    }
+
+    fn body(&mut self, depth: usize, in_loop: bool) {
+        self.indent += 1;
+        for _ in 0..self.rng.below(4) {
+            self.statement(depth, in_loop);
+        }
+        self.indent -= 1;
+    }
+
+    fn statement(&mut self, depth: usize, in_loop: bool) {
+        let choices = if depth == 0 { 4 } else { 9 };
+        match self.rng.below(choices) {
+            0 => {
+                let mutable = if self.rng.below(2) == 0 { "mut " } else { "" };
+                let ty = match self.rng.below(2) {
+                    0 => String::new(),
+                    _ => format!(": {}", self.ty(2)),
+                };
+                let text = format!("poo {mutable}{}{ty} = {};", self.name(), self.top_expr());
+                self.line(&text);
+            }
+            1 => {
+                let place = self.place();
+                let op = self.rng.pick(ASSIGN_OPS);
+                let text = format!("{place} {op} {};", self.top_expr());
+                self.line(&text);
+            }
+            2 => {
+                let text = format!("{};", self.call(2));
+                self.line(&text);
+            }
+            3 => {
+                let text = match (in_loop, self.rng.below(4)) {
+                    (true, 0) => "break;".to_string(),
+                    (true, 1) => "continue;".to_string(),
+                    (_, 2) => "return;".to_string(),
+                    _ => format!("return {};", self.top_expr()),
+                };
+                self.line(&text);
+            }
+            4 | 5 => self.if_stmt(depth, in_loop),
+            6 => {
+                let head = format!("while {} {{", self.condition());
+                self.looped(&head, depth);
+            }
+            7 => {
+                let head = format!("for {} in {} {{", self.name(), self.condition());
+                self.looped(&head, depth);
+            }
+            _ => {
+                self.line("{");
+                self.body(depth - 1, in_loop);
+                self.line("}");
+            }
+        }
+    }
+
+    fn looped(&mut self, head: &str, depth: usize) {
+        self.line(head);
+        self.body(depth - 1, true);
+        self.line("}");
+    }
+
+    fn if_stmt(&mut self, depth: usize, in_loop: bool) {
+        let head = format!("if {} {{", self.condition());
+        self.line(&head);
+        self.body(depth - 1, in_loop);
+        for _ in 0..self.rng.below(3) {
+            let head = format!("}} else if {} {{", self.condition());
+            self.line(&head);
+            self.body(depth - 1, in_loop);
+        }
+        if self.rng.below(2) == 0 {
+            self.line("} else {");
+            self.body(depth - 1, in_loop);
+        }
+        self.line("}");
+    }
+
+    /// An `if`, `while` or `for` head expression. One that starts with `{`
+    /// starts with a map literal, and the body is the next `{`.
+    fn condition(&mut self) -> String {
+        self.top_expr()
+    }
+
+    /// An expression of random depth, at most 3, for a statement.
+    fn top_expr(&mut self) -> String {
+        let depth = self.rng.range(1, 3);
+        self.expr(depth).text
+    }
+
+    fn place(&mut self) -> String {
+        let mut place = self.name().to_string();
+        for _ in 0..self.rng.below(3) {
+            let index = self.expr(1).text;
+            place.push_str(&format!("[{index}]"));
+        }
+        place
+    }
+
+    fn call(&mut self, depth: usize) -> String {
+        let callee = self.rng.pick(CALLEES);
+        let args = self.list(depth);
+        format!("{callee}({args})")
+    }
+
+    /// Comma-separated expressions, sometimes with a trailing comma.
+    fn list(&mut self, depth: usize) -> String {
+        let count = self.rng.below(4);
+        let items: Vec<String> = (0..count).map(|_| self.expr(depth).text).collect();
+        let trailing = if count > 0 && self.rng.below(4) == 0 {
+            ","
+        } else {
+            ""
+        };
+        format!("{}{trailing}", items.join(", "))
+    }
+
+    fn expr(&mut self, depth: usize) -> Piece {
+        if depth == 0 {
+            return self.atom(0);
+        }
+        match self.rng.below(7) {
+            0 | 1 => self.atom(depth),
+            2 | 3 => {
+                let (op, level) = *self.rng.pick(BINARY_OPS);
+                let lhs = self.expr(depth - 1);
+                let rhs = self.expr(depth - 1);
+                // Parentheses keep the tree as generated, and are required
+                // where an operator does not chain (levels 4 to 6).
+                let lhs_level = if (4..=6).contains(&level) {
+                    level + 1
+                } else {
+                    level
+                };
+                Piece {
+                    text: format!(
+                        "{} {op} {}",
+                        lhs.at_least(lhs_level),
+                        rhs.at_least(level + 1)
+                    ),
+                    level,
+                    number: false,
+                }
+            }
+            4 => {
+                // A space after `-` keeps `- -1` from lexing as `--`.
+                let op = self.rng.pick(&["- ", "!"]);
+                let operand = self.expr(depth - 1).at_least(UNARY_LEVEL);
+                Piece {
+                    text: format!("{op}{operand}"),
+                    level: UNARY_LEVEL,
+                    number: false,
+                }
+            }
+            _ => self.postfix(depth),
+        }
+    }
+
+    fn postfix(&mut self, depth: usize) -> Piece {
+        let target = self.expr(depth - 1);
+        let base = if target.number {
+            format!("({})", target.text)
+        } else {
+            target.at_least(POSTFIX_LEVEL)
+        };
+        let text = match self.rng.below(4) {
+            0 => format!("{base}[{}]", self.expr(depth - 1).text),
+            1 => format!("{base}.{}", self.rng.pick(MEMBER_NAMES)),
+            2 => {
+                let name = self.rng.pick(MEMBER_NAMES);
+                format!("{base}.{name}({})", self.list(depth - 1))
+            }
+            _ => format!("{base}({})", self.list(depth - 1)),
+        };
+        Piece::atom(text)
+    }
+
+    fn atom(&mut self, depth: usize) -> Piece {
+        let choices = if depth == 0 { 3 } else { 6 };
+        match self.rng.below(choices) {
+            0 => {
+                let text = self.rng.pick(LITERALS);
+                Piece {
+                    text: text.to_string(),
+                    level: POSTFIX_LEVEL,
+                    number: text.starts_with(|c: char| c.is_ascii_digit()),
+                }
+            }
+            1 => Piece::atom(self.name()),
+            2 => Piece::atom(
+                *self
+                    .rng
+                    .pick(&["std::math::PI", "tools::search", "a::b::c"]),
+            ),
+            3 => Piece::atom(format!("[{}]", self.list(depth - 1))),
+            4 => {
+                let count = self.rng.below(4);
+                let mut keys: Vec<&str> = MAP_KEYS.to_vec();
+                let entries: Vec<String> = (0..count)
+                    .map(|_| {
+                        let key = keys.swap_remove(self.rng.below(keys.len()));
+                        format!("{key}: {}", self.expr(depth - 1).text)
+                    })
+                    .collect();
+                Piece::atom(format!("{{{}}}", entries.join(", ")))
+            }
+            _ => Piece::atom(format!("({})", self.expr(depth - 1).text)),
+        }
+    }
+}
+
 const ONE_MIB: usize = 1024 * 1024;
 const NESTING_DEPTH: usize = 10_000;
+/// Statements, list items or map entries in the wide inputs, which check
+/// that parsing stays linear in their number.
+const WIDE_COUNT: usize = 10_000;
 
 fn nested(open: &str, inner: &str, close: &str) -> String {
     format!(
@@ -982,6 +1623,138 @@ fn pathological_cases() -> Vec<Case> {
         (
             "long_binary_chain",
             format!("poo x = 1{};", " + 1".repeat(NESTING_DEPTH)),
+        ),
+        (
+            "long_mixed_chain",
+            format!(
+                "poo x = 1{};",
+                " * 1 + 1 - 1 / 1 % 1 && 1 || 1 ?? 1".repeat(NESTING_DEPTH / 8)
+            ),
+        ),
+        (
+            "long_comparison_chain",
+            format!("poo x = 1{};", " < 1".repeat(NESTING_DEPTH)),
+        ),
+        (
+            "long_range_chain",
+            format!("poo x = 1{};", "..1".repeat(NESTING_DEPTH)),
+        ),
+        (
+            "deep_unary_mixed",
+            format!("poo x = {}1;", "- !".repeat(NESTING_DEPTH)),
+        ),
+        (
+            "deep_paren_operators",
+            format!(
+                "poo x = {}1{};",
+                "1 ?? 1 || 1 && 1 == 1 < 1 .. 1 + 1 * -(".repeat(NESTING_DEPTH),
+                ")".repeat(NESTING_DEPTH)
+            ),
+        ),
+        ("deep_call_args", nested("f(", "1", ")")),
+        ("deep_method_args", nested("v.m(", "1", ")")),
+        ("deep_index_args", nested("v[", "0", "]")),
+        ("deep_map_values", nested("{a: ", "1", "}")),
+        (
+            "long_call_chain",
+            format!("poo x = f{};", "(1)".repeat(NESTING_DEPTH)),
+        ),
+        (
+            "long_index_chain",
+            format!("poo x = v{};", "[0]".repeat(NESTING_DEPTH)),
+        ),
+        (
+            "long_method_chain",
+            format!("poo x = v{};", ".m()".repeat(NESTING_DEPTH)),
+        ),
+        (
+            "long_field_chain",
+            format!("poo x = v{};", ".f".repeat(NESTING_DEPTH)),
+        ),
+        (
+            "long_path",
+            format!("poo x = a{};", "::b".repeat(NESTING_DEPTH)),
+        ),
+        (
+            "deep_assignment_place",
+            format!(
+                "v{}0{} = 1;",
+                "[v".repeat(NESTING_DEPTH),
+                "]".repeat(NESTING_DEPTH)
+            ),
+        ),
+        (
+            "deep_blocks_balanced",
+            format!("{}{}", "{".repeat(NESTING_DEPTH), "}".repeat(NESTING_DEPTH)),
+        ),
+        (
+            "deep_while_balanced",
+            format!(
+                "{}break;{}",
+                "while true { ".repeat(NESTING_DEPTH),
+                "}".repeat(NESTING_DEPTH)
+            ),
+        ),
+        (
+            "deep_else_if",
+            format!(
+                "if a {{ }}{} else {{ }}",
+                " else if a { }".repeat(NESTING_DEPTH)
+            ),
+        ),
+        (
+            "deep_function_body",
+            format!(
+                "poof f() {{ {} }}",
+                "for x in xs { if x { ".repeat(NESTING_DEPTH / 2)
+            ),
+        ),
+        (
+            "deep_vec_type",
+            format!(
+                "poo x: {}int{} = [];",
+                "vec[".repeat(NESTING_DEPTH),
+                "]".repeat(NESTING_DEPTH)
+            ),
+        ),
+        (
+            "deep_map_type",
+            format!(
+                "poof f(m: {}int{}) {{ }}",
+                "map[str, ".repeat(NESTING_DEPTH),
+                "]?".repeat(NESTING_DEPTH)
+            ),
+        ),
+        (
+            "many_statements",
+            "poo x = [1, {a: 2}];\n".repeat(WIDE_COUNT),
+        ),
+        ("many_uses", "use a::b;".repeat(WIDE_COUNT)),
+        (
+            "huge_vec_literal",
+            format!("return [{}];", "1,".repeat(WIDE_COUNT)),
+        ),
+        (
+            "huge_map_literal",
+            format!(
+                "return {{{}}};",
+                (0..WIDE_COUNT)
+                    .map(|i| format!("k{i}: {i},"))
+                    .collect::<String>()
+            ),
+        ),
+        (
+            "huge_map_duplicate_key_last",
+            format!(
+                "return {{{}k0: 0}};",
+                (0..WIDE_COUNT)
+                    .map(|i| format!("k{i}: {i},"))
+                    .collect::<String>()
+            ),
+        ),
+        (
+            "huge_call_arguments",
+            format!("f({});", "x, ".repeat(WIDE_COUNT)),
         ),
         (
             "huge_whitespace",
@@ -1165,6 +1938,27 @@ fn build_cases(config: &Config, corpus: &[(String, String)]) -> Vec<Case> {
         });
     }
 
+    let mut rng = Rng::new(config.seed ^ fnv1a("grammar"));
+    let mut programs = Vec::new();
+    for index in 0..config.iters / 5 {
+        let program = Grammar::program(&mut rng);
+        programs.push((format!("program #{index}"), program));
+    }
+    let mut rng = Rng::new(config.seed ^ fnv1a("grammar_mutations"));
+    for index in 0..config.iters / 5 {
+        let (name, text) = rng.pick(&programs);
+        cases.push(Case {
+            generator: "grammar_mutations",
+            label: format!("mutation #{index} of {name}"),
+            input: mutate(&mut rng, text),
+        });
+    }
+    cases.extend(programs.into_iter().map(|(label, input)| Case {
+        generator: "grammar",
+        label,
+        input,
+    }));
+
     let mut rng = Rng::new(config.seed ^ fnv1a("unicode"));
     for index in 0..config.iters / 4 {
         cases.push(Case {
@@ -1212,7 +2006,7 @@ fn quiet_hook(info: &panic::PanicHookInfo<'_>) {
     LAST_PANIC.with(|slot| *slot.borrow_mut() = Some((location, message)));
 }
 
-/// A long-lived thread with a fixed stack that lexes one input at a time.
+/// A long-lived thread with a fixed stack that checks one input at a time.
 struct Worker {
     jobs: Sender<String>,
     results: Receiver<Outcome>,
@@ -1229,7 +2023,7 @@ impl Worker {
                 for input in job_rx {
                     LAST_PANIC.with(|slot| *slot.borrow_mut() = None);
                     let outcome = match panic::catch_unwind(AssertUnwindSafe(|| {
-                        lex_source(&input);
+                        check_source(&input);
                     })) {
                         Ok(()) => Outcome::Ok,
                         Err(_) => {
@@ -1256,7 +2050,8 @@ impl Worker {
         match self.results.recv_timeout(HANG_TIMEOUT) {
             Ok(outcome) => Ok(outcome),
             Err(RecvTimeoutError::Timeout) => Err(format!(
-                "lexing did not finish within {HANG_TIMEOUT:?} (possible infinite loop)"
+                "lexing and parsing did not finish within {HANG_TIMEOUT:?} (possible infinite \
+                 loop)"
             )),
             Err(RecvTimeoutError::Disconnected) => Err("worker thread exited".to_string()),
         }
@@ -1378,13 +2173,13 @@ struct Failure {
 // ---------------------------------------------------------------------------
 
 #[test]
-fn lexer_never_panics() {
+fn syntax_never_panics() {
     let started = Instant::now();
     let config = Config::from_env().unwrap_or_else(|error| panic!("{error}"));
     let known = parse_known_crashers(KNOWN_CRASHERS).unwrap_or_else(|error| panic!("{error}"));
     for (name, text) in V02_SEEDS {
-        if let Err(error) = lex(text) {
-            panic!("{name} must lex cleanly:\n{}", error.render(text, name));
+        if let Err(error) = parse(text) {
+            panic!("{name} must parse cleanly:\n{}", error.render(text, name));
         }
     }
     let corpus = load_corpus();
@@ -1504,12 +2299,12 @@ fn lexer_never_panics() {
     println!("{report}");
 
     if let Some(hang) = hang {
-        panic!("the lexer hung or its worker died:\n{hang}");
+        panic!("the lexer or parser hung, or its worker died:\n{hang}");
     }
 
     if failure_hits > 0 {
         let mut message = format!(
-            "{} distinct panic location(s) in the lexer or diagnostics (seed {:#x}):\n",
+            "{} distinct panic location(s) in the lexer, parser or diagnostics (seed {:#x}):\n",
             failures.len() + unreported.len(),
             config.seed
         );
@@ -1534,5 +2329,22 @@ fn lexer_never_panics() {
             "\nFix the panic, or list it in tests/never_panics/known_crashers.txt with its issue."
         );
         panic!("{message}");
+    }
+
+    // The worker has run every generated program without a panic, so they
+    // are safe to parse here.
+    for case in &cases {
+        if case.generator != "grammar" || skipped_generator(case.generator) {
+            continue;
+        }
+        if let Err(error) = parse(&case.input) {
+            panic!(
+                "{} is a valid program but failed to parse (seed {:#x}):\n{}\n{}",
+                case.label,
+                config.seed,
+                case.input,
+                error.render(&case.input, "generated.poo")
+            );
+        }
     }
 }
