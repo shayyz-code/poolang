@@ -1,68 +1,35 @@
 # Introduction
 
-> **This book is being rewritten.** Most pages describe a mix of planned and
-> legacy syntax, and many of their examples do not run on the current
-> interpreter. Pages marked **Legacy page** will be rewritten in
-> [P7 Docs truth](https://github.com/shayyz-code/poolang/milestone/8). Until
-> then, trust the example on this page and `examples/app.poo` in the
-> repository over the rest of the book.
+PooLang is a sandboxed scripting language for AI agents. An LLM agent writes a
+short script, and a host program runs it with only the tools the host grants,
+within budgets the host sets. The host gets back either a result or a
+diagnostic that the agent can read and fix. The same script and tool results
+always produce the same run.
 
 The name **Poo** comes from the Burmese word for guinea pig (ပူး).
 
-## Where PooLang is today
-
-PooLang v0.1.11 is a small tree-walking interpreter written in Rust with no
-third-party dependencies. Source code goes through three stages: a lexer turns
-it into tokens, a parser builds an abstract syntax tree, and an interpreter
-walks that tree to run the program. The `poo` command runs a `.poo` file.
-
-This program runs on v0.1.11:
-
-```poo
-use std::poutln;
-
-// Comments open and close with two slashes. //
-poo name <: "Guinea Pig";
-mut count int = 0;
-count = count + 1;
-
-poof add(a int, b int) >> int {
-    return a + b;
-}
-
-if count > 0 and not false {
-    poutln("Hello, ", name, "! 2 + 3 = ", add(2, 3));
-} elif count == 0 {
-    poutln("unreachable");
-}
-```
-
-It prints:
-
 ```text
-Hello, Guinea Pig! 2 + 3 = 5
+use tools::search;            // a host-granted tool
+
+poo mut titles: vec[str] = [];
+for doc in search("rust sandbox", 10) {
+    if doc["score"] >= 0.5 {
+        titles.push(doc["title"]);
+    }
+}
+println(titles.len(), "relevant documents");
+return titles;
 ```
 
-A few rules of v0.1 syntax that the older pages get wrong:
+## Status
 
-- Output functions must be imported before use, for example `use std::poutln;`.
-- `poo` declares an immutable variable and `mut` declares a mutable one.
-  `<:` infers the type (`poo x <: 5;`); `=` follows an explicit type
-  (`poo x int = 5;`). Reassignment uses `=` (`x = 1;`).
-- Functions are declared with `poof`, parameters need types, and `>>` gives the
-  return type: `poof add(a int, b int) >> int { ... }`.
-- Comments are paired: `// like this //`.
-- Logical operators are `and`, `or`, and `not` (`!` also works); `&&` and `||`
-  do not exist.
+PooLang v0.2 is being built as a staged rewrite of the v0.1.11 interpreter:
 
-## Where PooLang is going
-
-PooLang is being repositioned as a sandboxed scripting language for AI agents:
-an LLM agent writes the script and a host program runs it safely. The goals for
-that design are explicit capabilities granted by the host, resource budgets,
-deterministic execution, an interpreter that reports errors instead of
-panicking, and diagnostics that an LLM can read and act on.
-
-Version 0.2 will move to a more conventional syntax while keeping the `poo` and
-`poof` keywords. Because of that change, this book will be rewritten against
-v0.2 rather than patched page by page.
+- The [language reference](reference/language.md) is the v0.2 contract: syntax,
+  values, built-in methods, tools, diagnostics and budgets.
+- Progress is tracked in the
+  [milestones](https://github.com/shayyz-code/poolang/milestones): the v0.2
+  core, then the language and sandbox features, then the v0.2.0 release with a
+  full guide.
+- The released v0.1.11 interpreter uses an older syntax that v0.2 replaces;
+  the reference lists the [changes from v0.1](reference/language.md#13-changes-from-v01).

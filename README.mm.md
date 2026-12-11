@@ -21,6 +21,12 @@
   <a href="https://github.com/shayyz-code/poolang/blob/main/README.mm.md">မြန်မာ</a>
 </p>
 
+> [!WARNING]
+> **Frozen until v0.2.0.** This Burmese translation describes v0.1.11 and is not
+> updated while PooLang v0.2 is being rewritten. For current information, read
+> the [English README](README.md) and the
+> [v0.2 language reference](docs/src/reference/language.md).
+
 PooLang ကို AI agent များအတွက် sandbox အတွင်း run သော scripting language
 တစ်ခုအဖြစ် ပြောင်းလဲတည်ဆောက်နေသည်။ LLM agent က PooLang script ကို ရေးပြီး
 host program က ၎င်းကို ဘေးကင်းစွာ run ပေးသည်။ v0.2 မှစ၍ script သည် host က
