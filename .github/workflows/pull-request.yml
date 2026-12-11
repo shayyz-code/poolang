@@ -81,16 +81,38 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # The job always runs so the required check reports, but it only checks
+      # the generated release workflow when its inputs change.
+      - name: Detect release configuration changes
+        id: changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git diff --name-only "$BASE_SHA...$HEAD_SHA" |
+            grep -qxE 'dist-workspace\.toml|Cargo\.toml|\.github/workflows/(v-release|pull-request)\.yml'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "No release configuration changes; skipping the dist check."
+          fi
       - name: Install pinned Rust toolchain
+        if: steps.changes.outputs.run == 'true'
         run: rustup toolchain install
-      - uses: taiki-e/install-action@1168f6810a3cb30a3514bf5756a3b7f0422c6df8 # v2.87.28
+      - if: steps.changes.outputs.run == 'true'
+        uses: taiki-e/install-action@1168f6810a3cb30a3514bf5756a3b7f0422c6df8 # v2.87.28
         with:
           tool: just@1.58.0
       - name: Install dist
+        if: steps.changes.outputs.run == 'true'
         # install-action has no native cargo-dist manifest, so use the same
         # pinned installer as the generated release workflow. bash gives
         # pipefail, which guards against a failed curl.
         shell: bash
         run: "curl --proto '=https' --tlsv1.2 -LsSf https://github.com/axodotdev/cargo-dist/releases/download/v0.31.0/cargo-dist-installer.sh | sh"
       - name: Check release workflow is up to date
+        if: steps.changes.outputs.run == 'true'
         run: just dist-check

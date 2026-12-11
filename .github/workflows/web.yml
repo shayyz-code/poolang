@@ -11,12 +11,8 @@ permissions:
 # All of these work independently and can be removed / commented out
 # if you don't want oranda/mdbook running in that situation
 on:
-  # Check that a PR didn't break docs!
-  #
-  # Note that the "Deploy to Github Pages" step won't run in this mode,
-  # so this won't have any side-effects. But it will tell you if a PR
-  # completely broke oranda/mdbook. Sadly we don't provide previews (yet)!
-  pull_request:
+  # Pull requests do not build the site: the "Docs" check in pull-request.yml
+  # builds the book, and the site is rebuilt from main after every merge.
 
   # Whenever something gets pushed to main, update the docs!
   # This is great for getting docs changes live without cutting a full release.

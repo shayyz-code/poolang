@@ -87,21 +87,29 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha }}
-      - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable
-      - uses: swatinem/rust-cache@42dc69e1aa15d09112580998cf2ef0119e2e91ae # v2
+      # The head commit is already built and tested by the "Cargo check" job,
+      # so only the commits before it are checked here.
+      - name: List commits before the head
+        id: commits
+        run: |
+          git rev-list --reverse "$BASE_SHA..$HEAD_SHA" | sed '$d' > "$RUNNER_TEMP/commits"
+          total=$(grep -c . "$RUNNER_TEMP/commits" || true)
+          echo "count=$total" >> "$GITHUB_OUTPUT"
+          echo "$total commit(s) before the head to check."
+      - name: Install pinned Rust toolchain
+        if: steps.commits.outputs.count != '0'
+        run: rustup toolchain install
+      - if: steps.commits.outputs.count != '0'
+        uses: swatinem/rust-cache@42dc69e1aa15d09112580998cf2ef0119e2e91ae # v2
       - name: Check and test each commit
+        if: steps.commits.outputs.count != '0'
         run: |
           set -u
-          commits=$(git rev-list --reverse "$BASE_SHA..$HEAD_SHA")
+          commits=$(cat "$RUNNER_TEMP/commits")
           total=$(printf '%s\n' "$commits" | grep -c . || true)
 
-          if [ "$total" -eq 0 ]; then
-            echo "No commits to build."
-            exit 0
-          fi
-
           if [ "$total" -gt "$MAX_COMMITS" ]; then
-            echo "::notice::PR has $total commits; building only the $MAX_COMMITS most recent."
+            echo "::notice::PR has $total commits before the head; building only the $MAX_COMMITS most recent."
             commits=$(printf '%s\n' "$commits" | tail -n "$MAX_COMMITS")
           fi
 
