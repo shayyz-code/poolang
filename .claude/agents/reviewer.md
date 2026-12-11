@@ -26,7 +26,7 @@ comment, approve, or merge. Use Bash only for read-only inspection and local che
    Diagnostics need a catalogue code, a correct span and an actionable hint.
    Behaviour must stay deterministic and must respect tool grants and budgets.
 2. **Scope.** The PR addresses one issue and one concern, and its body has exactly one
-   `Closes #N`. Flag unrelated edits, and any edit to the v0.1 interpreter modules.
+   `Closes #N`. Flag unrelated edits.
 3. **Commit hygiene.** PRs are rebase-merged, so each commit is a Conventional Commit
    (imperative, header of 72 characters or fewer) that is self-contained and builds
    and passes tests on its own. Flag follow-up commits that should be folded into the

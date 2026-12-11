@@ -21,17 +21,18 @@
   <a href="https://github.com/shayyz-code/poolang/blob/main/README.mm.md">မြန်မာ</a>
 </p>
 
-PooLang is becoming a sandboxed scripting language for AI agents: an LLM agent
-writes a PooLang script, and a host program runs it safely. From v0.2, a script
-will be able to call only the capabilities and tools the host grants, will run
-within budgets the host sets, and will report errors as diagnostics the agent
-can read and fix.
+PooLang is a sandboxed scripting language for AI agents: an LLM agent writes a
+PooLang script, and a host program runs it safely. A script can call only the
+tools the host grants, runs within budgets the host sets, and reports errors as
+diagnostics the agent can read and fix.
 The name **Poo (ပူး)** comes from the Burmese word for guinea pig.
 
 > [!IMPORTANT]
-> **Status:** v0.1.11 is a small tree-walking interpreter; the v0.2 agent
-> sandbox is in progress — see the
-> [roadmap (TODO.md)](https://github.com/shayyz-code/poolang/blob/main/TODO.md)
+> **Status:** `main` runs the v0.2 core: the `poo run` and `poo check`
+> commands and the Rust `Engine` API. Methods, `std`, host tools, the
+> allocation and deadline budgets and JSON output are being added before the
+> v0.2.0 release. The released v0.1.11 binary still runs the legacy syntax.
+> See the [roadmap (TODO.md)](https://github.com/shayyz-code/poolang/blob/main/TODO.md)
 > and [milestones](https://github.com/shayyz-code/poolang/milestones).
 
 ## Why PooLang
@@ -39,45 +40,41 @@ The name **Poo (ပူး)** comes from the Burmese word for guinea pig.
 Agents increasingly solve tasks by writing code, and a host has to run code it
 did not write and cannot fully trust. General-purpose languages start with
 access to files, the network, and the clock, and then have to be locked down.
-PooLang v0.2 is being built the other way around. None of this exists in
-v0.1.11 yet. Goals for v0.2:
+PooLang is built the other way around:
 
-- **Zero ambient authority.** A script will be able to call only the
-  capabilities and tools the host grants it. Nothing else will be reachable.
-- **Budgets.** The host will limit steps, call depth, memory, and wall-clock
-  time, so a runaway loop will end with an error instead of stalling the agent.
-- **Determinism.** The same script with the same inputs and tool results will
-  give the same output, so runs can be replayed and tested.
-- **Never panics.** Every input will end in a value or a typed error, never a
+- **Zero ambient authority.** A script has no file, network, clock or process
+  access. It can call only the tools the host grants, and a script that names
+  any other tool is rejected before it runs.
+- **Budgets.** The host limits steps and call depth, so a runaway loop ends
+  with an error instead of stalling the agent. Memory and wall-clock budgets
+  are planned (#136).
+- **Determinism.** The same script with the same inputs and tool results gives
+  the same output, so runs can be replayed and tested.
+- **Never panics.** Every input ends in a value or a typed diagnostic, never a
   crash of the host.
-- **Diagnostics an LLM can act on.** Each error will carry a stable code, a
-  source span, and a fix hint, and will be available as JSON, so the agent can
-  repair its own script.
+- **Diagnostics an LLM can act on.** Each error carries a stable code, a source
+  span and a fix hint, so the agent can repair its own script. JSON output
+  from the CLI is planned (#137).
 
-The first host interface will be a Rust embedding API. Python and WASM bindings
+The first host interface is the Rust embedding API. Python and WASM bindings
 and an MCP server will follow later.
 
 ## Project Status
 
 | Track | Availability | Purpose |
 | --- | --- | --- |
-| v0.1.11 | Available | Small Rust tree-walking interpreter with legacy syntax, executable examples, and checked library APIs; no sandbox controls |
-| v0.2 | In progress | Agent sandbox: conventional syntax, host-granted capabilities and tools, budgets, deterministic execution, JSON diagnostics, Rust embedding API, and `poo run`/`poo check` |
-| Later | Not scheduled | Static type checker, Python and WASM bindings, MCP server, and editor support |
+| v0.1.11 | Released, legacy | Small tree-walking interpreter with the legacy syntax; no sandbox controls |
+| v0.2 core | On `main` | Conventional syntax, static checks, tool grants, step and call-depth budgets, deterministic execution, diagnostics with codes, spans and hints, the `Engine` API, and `poo run`/`poo check` |
+| v0.2.0 | In progress | Built-in methods, `std::math` and `std::json`, host tools, allocation and deadline budgets, and JSON output |
+| Later | Not scheduled | Structs, closures, Python and WASM bindings, MCP server, and editor support |
 
-There is no compatibility promise between the legacy syntax below and v0.2,
-and v0.2 will not include a legacy mode. See
-[TODO.md](https://github.com/shayyz-code/poolang/blob/main/TODO.md) for the
-locked decisions and phases, and the
-[milestones](https://github.com/shayyz-code/poolang/milestones) for progress.
+v0.2 has no compatibility mode for the v0.1 syntax; the language reference
+lists the [changes from v0.1](docs/src/reference/language.md#13-changes-from-v01).
 
-## v0.2 Preview
-
-> [!NOTE]
-> This syntax is **planned, not yet implemented**. v0.1.11 rejects it.
+## The Language
 
 ```text
-use tools::search;            // host-granted tool
+use tools::search;            // a host-granted tool
 poo limit = 10;
 poo mut hits: vec[str] = [];
 for doc in search("rust sandbox", limit) {
@@ -86,31 +83,22 @@ for doc in search("rust sandbox", limit) {
 println(hits.len());
 ```
 
-In v0.2, `search` will exist only if the host registers it as a tool. Without
-that grant, the script is rejected before it runs with a capability (E06)
-diagnostic.
+`search` exists only if the host grants it as a tool. Without that grant, the
+script is rejected before it runs with a capability (E06) diagnostic. This
+example also needs host tools (#135) and `vec` methods (#130), which are not
+implemented yet; the [examples](#examples) run today.
 
-## Current v0.1.11 Features
-
-- Integer, float, Boolean, character, string, vector, and map values.
-- Immutable inferred or typed declarations and mutable bindings.
-- Arithmetic, comparison, `and`, `or`, `not`, and `otherwise` expressions.
-- `if`/`elif`/`else`, `while`, range/vector `for`, `step`, and `return`.
-- Typed functions, structs, instance methods, and legacy struct inheritance.
-- Built-in `std`, `math`, and `time` modules.
-- Checked source/file APIs with `Io`, `Parse`, and `Runtime` errors.
-- A Rust lexer, parser, type-inference pass, and AST-walking interpreter.
-
-Traits are tokenized but are not a complete supported feature. v0.1.11 has none
-of the sandbox controls described above: no capability gating, budgets, or JSON
-diagnostics. Some inputs still crash the interpreter, so do not use it to run
-untrusted code. Known defects are listed in the roadmap's
-[current audit](https://github.com/shayyz-code/poolang/blob/main/TODO.md#current-audit).
+The [language reference](docs/src/reference/language.md) is the contract:
+values with copy-on-write value semantics, `mut` bindings, functions declared
+with `poof`, JSON-compatible literals, maps, ranges, `??`, the prelude
+(`print`, `println`, `type_of`, `fail`), tools, diagnostics and budgets.
 
 ## Installation
 
 Releases are published on GitHub for macOS, Linux, and Windows, with shell and
-PowerShell installers. The v0.1.11 Homebrew formula (`shayyz-code/tap/poo`),
+PowerShell installers. The latest release is v0.1.11, which runs the legacy
+syntax and has no `run` or `check` commands; build from source to use the
+v0.2 core described here. The v0.1.11 Homebrew formula (`shayyz-code/tap/poo`),
 npm package (`@shayyz-code/poo`) and MSI installer remain available but are
 legacy: these channels are paused until v0.2.0 and will not receive updates.
 
@@ -138,82 +126,93 @@ cargo install --path .
 
 ## Running Programs
 
-The v0.1 CLI accepts a Poo source file path:
+```text
+poo run <file> [options]     Check and run a script
+poo check <file> [options]   Check a script without running it
+poo --help                   Show the usage
+poo --version                Show the version
 
-```bash
-poo path/to/program.poo
+Options:
+  --max-steps <N>       Stop the run after N steps (default 1000000)
+  --max-depth <N>       Allow at most N nested function calls (default 128,
+                        at most 1024)
 ```
+
+`poo run` checks the whole script first, so nothing runs if it has a syntax or
+check error. Output from `print` and `println` streams to stdout. If the
+script returns a value other than `null` at the top level, `Result: <value>`
+follows on its own line. A diagnostic goes to stderr:
+
+```text
+error[E0303]: cannot assign to `total`: it is not declared `mut`
+ --> script.poo:2:1
+  |
+2 | total = 3;
+  | ^^^^^
+  = hint: declare it as `poo mut total = ...`
+```
+
+The exit code is 0 on success, 1 for a diagnostic about the script (E01 to
+E07), and 2 for an I/O or usage problem (E08), such as output that cannot be
+written (E0807). A closed pipe, as when the output goes to `head`, stops the
+output quietly. `--allow`, `--tools`,
+`--max-alloc`, `--deadline-ms` and `--json` are reserved for host tools
+(#135), the allocation and deadline budgets (#136) and JSON output (#137);
+until those land they are rejected with E0804.
 
 From a repository checkout:
 
 ```bash
-cargo run -- examples/app.poo
+cargo run -- run examples/orders_report.poo
 ```
 
-Append `--speed` after the source path to print interpreter timing:
+## Embedding
 
-```bash
-poo path/to/program.poo --speed
-```
+```rust
+use poo::Engine;
 
-Successful top-level returns are printed as `Result: <Value>`. File, parse, and
-runtime failures are written to stderr with a non-zero exit status. The legacy
-CLI does not currently implement `--help` or `--version`.
-
-## Legacy v0.1.11 Syntax
-
-This example is executable with the current interpreter:
-
-```poo
-use std::poutln;
-
-poo message str = "ready";
-mut total <: 0;
-
-for i in 0..5 {
-    total = total + i;
+let source = "println(\"hello\"); return [1, 2];";
+let engine = Engine::new().with_max_steps(100_000).with_max_depth(32);
+match engine.run(source) {
+    Ok(run) => println!("{}Result: {}", run.output, run.result),
+    Err(error) => {
+        print!("{}", error.output);
+        eprintln!("{}", error.diagnostic.render(source, "script.poo"));
+    }
 }
-
-poof double(value int) >> int {
-    return value * 2;
-}
-
-if (not false and total > 5) or message == "never" {
-    poutln(double(total));
-}
-
-return total;
 ```
 
-Expected output:
+`Engine::run` keeps what the script printed before an error: a `RunError`
+holds that output with the `Diagnostic`, displays as the diagnostic and
+converts into it. `Engine::check` checks a script without running it, and
+`Engine::run_with_sink` streams the output to an `OutputSink` as the script
+prints it. Every failure is a `Diagnostic` with a code, a span, a hint and a
+JSON form (`to_json`). A call depth above 1024 (`poo::runtime::MAX_CALL_DEPTH`)
+counts as 1024.
 
-```text
-20
-Result: Int(10)
-```
+`Engine::grant("tools::search")` grants the host tool at that full path, and
+`Engine::with_grants` replaces the grants. Host tools cannot be called yet
+(#135): a grant only lets a script pass the checks, and a run that reaches the
+tool stops with E0601.
 
-Legacy declarations use `<:` for inferred types or `name type = value` for
-explicit types. Mutable declarations begin with `mut`; reassignment uses
-standard `=`. Functions use `poof`, typed parameters such as `value int`,
-and `>>` for return types.
+The result in a `RunOutput` is a `Value`, which shares its storage through `Rc`
+and is not `Send`. A host that moves results across threads, such as an async
+host, converts the value first, for example with `to_string()` (#150).
 
 ## Examples
 
-`examples/app.poo` exercises collections, control flow, functions, structs,
-methods, modules, and inheritance:
+`examples/` holds short agent-style scripts that run with the current core:
+
+- `orders_report.poo` totals the billable orders per customer.
+- `tool_call_guard.poo` checks a proposed tool call, fills in defaults and
+  clamps the limit.
+- `retry_backoff.poo` plans retries with exponential backoff within a budget.
+- `dedupe_events.poo` drops repeated webhook deliveries and counts events by
+  type.
 
 ```bash
-cargo run -- examples/app.poo
+cargo run -- run examples/retry_backoff.poo
 ```
-
-`examples/donut.poo` renders a continuously animated terminal donut. Run it
-in a terminal and stop it with <kbd>Ctrl</kbd>+<kbd>C</kbd>:
-
-```bash
-cargo run --release -- examples/donut.poo
-```
-
-Both examples target the legacy v0.1.11 interpreter.
 
 ## Releases and CI
 
@@ -244,6 +243,7 @@ Platform release builds run for version tags, not for pull requests.
 just setup       # enable the commit-msg hook (once per clone)
 just check-fast  # formatting, compilation, Clippy, and tests
 just check       # every check required before review
+just case scope/ # conformance cases whose name contains the filter
 just fuzz        # never-panic harness for the lexer, parser and runtime (optional seed)
 ```
 

@@ -15,7 +15,7 @@ Snapshot: 2026-12-11.
   - Map order is random.
   - There are no source spans, budgets or capability checks.
   v0.1 is frozen: no fixes or features.
-- **v0.2** is a staged rewrite. The contract is [`docs/src/reference/language.md`](docs/src/reference/language.md). The executable spec is the conformance corpus in `tests/conformance/`, which is rewritten for v0.2 at the cutover.
+- **v0.2** is a staged rewrite. The contract is [`docs/src/reference/language.md`](docs/src/reference/language.md). The executable spec is the conformance corpus in `tests/conformance/`. Since the cutover (#121), `main` runs the v0.2 core through `poo run`, `poo check` and the `Engine` API, and the v0.1 code is gone; the corpus cases for M3 features carry `.ignore` markers naming their issues.
 
 ## Locked Decisions
 
@@ -101,7 +101,7 @@ Goal: every documented example runs, and v0.2.0 ships.
 - A user guide built from the reference and the corpus.
 - `poo --prompt`, which prints a "PooLang for LLMs" cheat sheet.
 - A README rewrite. The owner updates `README.mm.md`.
-- Agent use-case examples and a Rust embedding example, replacing `examples/app.poo` and `examples/donut.poo` (#76, #77).
+- More agent use-case examples and a Rust embedding example (#76). The cutover replaced `examples/app.poo` with short v0.2 scripts and removed the donut animation, which v0.2 cannot run without a clock.
 - Platform code signing, and a decision on re-enabling the npm and Homebrew channels.
 - The 0.2.0 version bump. The owner tags the release.
 
