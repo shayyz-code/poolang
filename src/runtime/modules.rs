@@ -29,19 +29,23 @@ impl Modules {
     }
 
     /// The diagnostic for a path that names nothing: E0601 under `tools::`,
-    /// E0307 otherwise.
+    /// which no engine can call yet (#135), and E0307 otherwise.
     pub(crate) fn unknown(&self, path: &[&str], span: Span) -> Diagnostic {
         let joined = path.join("::");
         let text = shown_path(&joined);
         match path {
+            // The checks reject a tool the host has not granted, so a tool
+            // that gets here was granted, and the engine cannot call tools
+            // yet.
             ["tools", ..] => Diagnostic::new(
                 codes::UNGRANTED_TOOL,
-                format!("`{text}` is not granted to this script"),
+                format!(
+                    "`{text}` cannot be used: this version of PooLang cannot call host tools \
+                     yet (#135)"
+                ),
             )
             .with_span(span)
-            .with_hint(format!(
-                "grant `{text}` to the engine (CLI: `--allow {text}`)"
-            )),
+            .with_hint(format!("remove `{text}` from the script")),
             ["std", ..] => {
                 Diagnostic::new(codes::UNKNOWN_MODULE_ITEM, format!("unknown item `{text}`"))
                     .with_span(span)
