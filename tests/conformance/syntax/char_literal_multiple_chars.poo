@@ -1,2 +1,0 @@
-poo c <: 'ab';
-return c;

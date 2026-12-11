@@ -1,5 +1,0 @@
-poof nothing() >> void {
-    poo x int = 1;
-}
-
-return nothing();

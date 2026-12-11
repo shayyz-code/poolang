@@ -6,7 +6,8 @@
 //! `poo::syntax::lex` and `poo::syntax::parse` with:
 //!
 //! - every char-boundary prefix of the built-in v0.2 seed programs and of
-//!   every `examples/*.poo` and `tests/conformance/**/*.poo` file,
+//!   every `examples/*.poo` and `tests/conformance/**/*.poo` file, except
+//!   the conformance cases that wait for the allocation budget (#136),
 //! - random edits of those texts,
 //! - random sequences of v0.2 tokens, slip operators and statement fragments,
 //! - random valid v0.2 programs built from the grammar, and random edits of
@@ -36,7 +37,8 @@
 //!   budget of 10,000 steps and 32 nested calls, and ends in a value or in a
 //!   diagnostic of that form, with any code but E0806 (which reports a panic
 //!   on the engine thread). Allocation is not budgeted yet (#136), so a seed
-//!   whose program doubles a string in a loop can run out of memory.
+//!   whose program doubles a string in a loop can run out of memory; that is
+//!   why the corpus leaves out the cases ignored under #136.
 //!
 //! Each input up to 64 KiB is also rendered with spans that need clamping and
 //! with a message, hint and path full of unsafe characters. A panic or broken
@@ -870,11 +872,17 @@ fn collect_poo_files(dir: &Path, recursive: bool, out: &mut Vec<PathBuf>) {
 /// The v0.2 seeds plus every `.poo` file in `examples/` and
 /// `tests/conformance/**`, sorted so the run is deterministic regardless of
 /// directory iteration order.
+///
+/// Conformance cases ignored until the allocation budget lands (#136) are
+/// left out: they grow a value without bound, which only that budget stops,
+/// so running them would exhaust memory. #136 deletes their `.ignore`
+/// files, which brings them back.
 fn load_corpus() -> Vec<(String, String)> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut paths = Vec::new();
     collect_poo_files(&root.join("examples"), false, &mut paths);
     collect_poo_files(&root.join("tests").join("conformance"), true, &mut paths);
+    paths.retain(|path| !waits_for_allocation_budget(path));
     paths.sort();
     let files = paths.into_iter().filter_map(|path| {
         let text = std::fs::read_to_string(&path).ok()?;
@@ -890,6 +898,12 @@ fn load_corpus() -> Vec<(String, String)> {
         .map(|(name, text)| (name.to_string(), text.to_string()))
         .chain(files)
         .collect()
+}
+
+/// Whether the conformance case at `path` is ignored until the allocation
+/// budget lands (#136).
+fn waits_for_allocation_budget(path: &Path) -> bool {
+    std::fs::read_to_string(path.with_extension("ignore")).is_ok_and(|text| text.contains("#136"))
 }
 
 // ---------------------------------------------------------------------------

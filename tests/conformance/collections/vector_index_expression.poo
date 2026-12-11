@@ -1,3 +1,0 @@
-poo v <: [1, 2, 3];
-poo i <: 0;
-return v[i + 1];

@@ -1,4 +1,0 @@
-use std::pout;
-
-pout("a");
-pout("b");

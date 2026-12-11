@@ -25,7 +25,7 @@ body:
         // repro.poo
         ...
 
-        $ poo repro.poo
+        $ poo run repro.poo
     validations:
       required: true
   - type: textarea

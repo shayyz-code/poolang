@@ -259,6 +259,7 @@ fn spec_diag_catalogue_lists_every_code() {
         (codes::BAD_USAGE, "E0804"),
         (codes::ENGINE_UNAVAILABLE, "E0805"),
         (codes::INTERNAL_ERROR, "E0806"),
+        (codes::OUTPUT_FAILED, "E0807"),
     ];
 
     for (code, text) in catalogue {

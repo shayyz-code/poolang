@@ -1,29 +1,43 @@
 //! Conformance corpus harness.
 //!
-//! Runs the `poo` binary on every `tests/conformance/<area>/<case>.poo` and
-//! compares the result with the sibling expectation files. See
-//! `tests/conformance/README.md` for the file format, `BLESS=1`, and
+//! Runs `poo run <case> [arguments]` for every
+//! `tests/conformance/<area>/<case>.poo` and compares the outcome with the
+//! sibling expectation files: exact stdout, the diagnostic code, hint and
+//! other lines expected in stderr, and the exit code derived from them.
+//! See `tests/conformance/README.md` for the format, `BLESS=1` and
 //! `POO_CASE=<substring>`.
+//!
+//! Cases marked with an `.ignore` file still run. They are listed with their
+//! tracking issue, and one that passes fails the harness until its marker
+//! is removed.
 
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
-/// Wall-clock budget for a single case before the process is killed.
-const CASE_TIMEOUT: Duration = Duration::from_secs(10);
+/// Wall-clock budget for a single case before the process is killed. The
+/// step-budget cases run a million steps in a debug build.
+const CASE_TIMEOUT: Duration = Duration::from_secs(60);
 /// How often a running case is polled for completion.
-const POLL_INTERVAL: Duration = Duration::from_millis(5);
-/// Exit code the CLI uses for reported (typed) errors.
-const ERROR_EXIT_CODE: i32 = 1;
+const POLL_INTERVAL: Duration = Duration::from_millis(2);
+/// Exit code for a diagnostic about the script (E01 to E07).
+const SCRIPT_ERROR_EXIT_CODE: i32 = 1;
+/// Exit code for an I/O or usage diagnostic (E08).
+const IO_ERROR_EXIT_CODE: i32 = 2;
 /// Exit code of a Rust process that panicked.
 const PANIC_EXIT_CODE: i32 = 101;
 /// Maximum bytes of each output stream shown in a failure report.
 const REPORT_STREAM_LIMIT: usize = 4096;
+/// The extensions a case may have next to its `.poo` file.
+const CASE_FILES: &[&str] = &["poo", "stdout", "error", "args", "ignore"];
 
 #[test]
 fn conformance_corpus() {
@@ -34,20 +48,31 @@ fn conformance_corpus() {
         .ok()
         .filter(|value| !value.is_empty());
 
-    let mut cases = Vec::new();
-    if let Err(error) = collect_cases(&corpus_dir, &mut cases) {
+    let mut files = Vec::new();
+    if let Err(error) = collect_files(&corpus_dir, &mut files) {
         panic!("cannot read corpus {}: {error}", corpus_dir.display());
     }
-    cases.sort();
+    files.sort();
 
     let mut report = Report::default();
-    for case in &cases {
-        let name = case_name(&corpus_dir, case);
-        if filter.as_deref().is_some_and(|f| !name.contains(f)) {
-            continue;
+    for problem in stray_files(&corpus_dir, &files) {
+        report.failed.push(problem);
+    }
+    let cases: Vec<(String, PathBuf)> = files
+        .iter()
+        .filter(|path| path.extension().is_some_and(|ext| ext == "poo"))
+        .map(|path| (case_name(&corpus_dir, path), path.clone()))
+        .filter(|(name, _)| filter.as_deref().is_none_or(|f| name.contains(f)))
+        .collect();
+    report.total = cases.len();
+
+    for (name, verdict) in run_all(manifest_dir, &cases, bless) {
+        match verdict {
+            Verdict::Passed => report.passed += 1,
+            Verdict::Blessed => report.blessed.push(name),
+            Verdict::Known { issue, reason } => report.known.push((issue, name, reason)),
+            Verdict::Failed(problem) => report.failed.push(format!("{name}: {problem}")),
         }
-        report.total += 1;
-        run_case(manifest_dir, case, &name, bless, &mut report);
     }
 
     let summary = report.summary(filter.as_deref());
@@ -60,12 +85,57 @@ fn conformance_corpus() {
     println!("{summary}");
 }
 
+/// Runs every case on a pool of worker threads and returns the verdicts in
+/// case order.
+fn run_all(
+    manifest_dir: &Path,
+    cases: &[(String, PathBuf)],
+    bless: bool,
+) -> Vec<(String, Verdict)> {
+    let next = AtomicUsize::new(0);
+    let verdicts = Mutex::new(Vec::with_capacity(cases.len()));
+    let workers = thread::available_parallelism().map_or(4, |n| n.get().min(16));
+    thread::scope(|scope| {
+        for _ in 0..workers {
+            scope.spawn(|| {
+                loop {
+                    let index = next.fetch_add(1, Ordering::Relaxed);
+                    let Some((name, path)) = cases.get(index) else {
+                        break;
+                    };
+                    let verdict = run_case(manifest_dir, path, bless);
+                    let mut verdicts = verdicts.lock().unwrap_or_else(|e| e.into_inner());
+                    verdicts.push((index, name.clone(), verdict));
+                }
+            });
+        }
+    });
+    let mut verdicts = verdicts.into_inner().unwrap_or_else(|e| e.into_inner());
+    verdicts.sort_by_key(|(index, ..)| *index);
+    verdicts
+        .into_iter()
+        .map(|(_, name, verdict)| (name, verdict))
+        .collect()
+}
+
+enum Verdict {
+    Passed,
+    Blessed,
+    /// Failed as expected: the case is marked with this issue.
+    Known {
+        issue: String,
+        reason: String,
+    },
+    Failed(String),
+}
+
 #[derive(Default)]
 struct Report {
     total: usize,
     passed: usize,
     blessed: Vec<String>,
-    known_failures: Vec<String>,
+    /// `(issue, case, first line of the failure)`.
+    known: Vec<(String, String, String)>,
     failed: Vec<String>,
 }
 
@@ -75,17 +145,29 @@ impl Report {
         for name in &self.blessed {
             let _ = writeln!(out, "BLESSED {name}");
         }
-        for line in &self.known_failures {
-            let _ = writeln!(out, "KNOWN FAILURE {line}");
+        for (issue, name, reason) in &self.known {
+            let _ = writeln!(out, "IGNORED {name} ({issue}): {reason}");
         }
         for line in &self.failed {
             let _ = writeln!(out, "FAILED {line}");
         }
+        let mut by_issue: BTreeMap<u32, usize> = BTreeMap::new();
+        for (issue, ..) in &self.known {
+            let number = issue.trim_start_matches('#').parse().unwrap_or(0);
+            *by_issue.entry(number).or_default() += 1;
+        }
+        if !by_issue.is_empty() {
+            let counts: Vec<String> = by_issue
+                .iter()
+                .map(|(issue, count)| format!("#{issue}: {count}"))
+                .collect();
+            let _ = writeln!(out, "ignored by issue: {}", counts.join(", "));
+        }
         let _ = write!(
             out,
-            "conformance: {} passed, {} known failures, {} failed",
+            "conformance: {} passed, {} ignored, {} failed",
             self.passed,
-            self.known_failures.len(),
+            self.known.len(),
             self.failed.len()
         );
         if !self.blessed.is_empty() {
@@ -98,21 +180,50 @@ impl Report {
     }
 }
 
-/// Collects every `.poo` file below `dir`, recursively.
-fn collect_cases(dir: &Path, cases: &mut Vec<PathBuf>) -> io::Result<()> {
+/// Collects every file below `dir`, recursively.
+fn collect_files(dir: &Path, files: &mut Vec<PathBuf>) -> io::Result<()> {
     for entry in fs::read_dir(dir)? {
         let path = entry?.path();
         if path.is_dir() {
-            collect_cases(&path, cases)?;
-        } else if path.extension().is_some_and(|ext| ext == "poo") {
-            cases.push(path);
+            collect_files(&path, files)?;
+        } else {
+            files.push(path);
         }
     }
     Ok(())
 }
 
+/// Reports files that belong to no case, such as a misspelled `.stdout`.
+/// Markdown files and JSON tool fixtures are allowed anywhere.
+fn stray_files(corpus_dir: &Path, files: &[PathBuf]) -> Vec<String> {
+    files
+        .iter()
+        .filter(|path| {
+            let extension = path.extension().and_then(|ext| ext.to_str()).unwrap_or("");
+            match extension {
+                "md" | "json" => false,
+                "poo" => false,
+                _ if CASE_FILES.contains(&extension) => !path.with_extension("poo").exists(),
+                _ => true,
+            }
+        })
+        .map(|path| {
+            format!(
+                "{}: belongs to no case; a case is a `.poo` file with {} files next to it",
+                case_name(corpus_dir, path),
+                CASE_FILES
+                    .iter()
+                    .skip(1)
+                    .map(|ext| format!("`.{ext}`"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        })
+        .collect()
+}
+
 /// Corpus-relative case name with `/` separators and no extension, such as
-/// `basics/hello`.
+/// `bindings/mut_reassign`.
 fn case_name(corpus_dir: &Path, case: &Path) -> String {
     let relative = case.strip_prefix(corpus_dir).unwrap_or(case);
     let parts: Vec<_> = relative
@@ -123,88 +234,106 @@ fn case_name(corpus_dir: &Path, case: &Path) -> String {
     parts.join("/")
 }
 
-struct Outcome {
-    /// The case path exactly as passed to `poo`.
-    path: String,
-    status: ExitStatus,
-    stdout: String,
-    stderr: String,
+/// What a case expects, read from its sibling files.
+struct Expected {
+    stdout: Option<String>,
+    error: Option<ExpectedError>,
+    args: Vec<String>,
+    /// The tracking issue of an ignored case, such as `#129`.
+    issue: Option<String>,
 }
 
-fn run_case(manifest_dir: &Path, case: &Path, name: &str, bless: bool, report: &mut Report) {
-    let ignore = read_optional(&case.with_extension("ignore"));
-    let tracking_issue = match &ignore {
-        Ok(Some(text)) => match issue_reference(text) {
-            Some(issue) => Some(issue),
-            None => {
-                report.failed.push(format!(
-                    "{name}: {name}.ignore must name the tracking issue, such as `#45`"
-                ));
-                return;
-            }
-        },
-        Ok(None) => None,
-        Err(error) => {
-            report.failed.push(format!("{name}: {error}"));
-            return;
-        }
-    };
-
-    let blessing = bless && tracking_issue.is_none();
-    if !blessing && let Err(problem) = validate_case(case, name, tracking_issue.is_some()) {
-        report.failed.push(format!("{name}: {problem}"));
-        return;
-    }
-
-    let outcome = run_poo(manifest_dir, case);
-
-    if blessing {
-        match outcome.and_then(|outcome| bless_case(case, &outcome)) {
-            Ok(()) => report.blessed.push(name.to_owned()),
-            Err(error) => report.failed.push(format!("{name}: {error}")),
-        }
-        return;
-    }
-
-    let verdict = outcome.and_then(|outcome| check_case(case, &outcome));
-    match (tracking_issue, verdict) {
-        (None, Ok(())) => report.passed += 1,
-        (None, Err(problem)) => report.failed.push(format!("{name}: {problem}")),
-        (Some(issue), Err(problem)) => {
-            let first_line = problem.lines().next().unwrap_or_default();
-            report
-                .known_failures
-                .push(format!("{name} ({issue}): {first_line}"));
-        }
-        (Some(issue), Ok(())) => report.failed.push(format!(
-            "{name}: passes but is marked as a known failure; delete {name}.ignore and close {issue}"
-        )),
-    }
+struct ExpectedError {
+    /// The diagnostic code, such as `E0402`.
+    code: String,
+    hint: Option<String>,
+    /// Other lines that must appear in stderr (stdout with `--json`).
+    lines: Vec<String>,
 }
 
-/// Rejects malformed expectation files before the case runs, so a problem
-/// is reported even when the case is a known failure.
-fn validate_case(case: &Path, name: &str, ignored: bool) -> Result<(), String> {
-    let expected_error = read_optional(&case.with_extension("error"))?;
-    if expected_error
-        .as_deref()
-        .is_some_and(|text| text.trim().is_empty())
-    {
-        return Err(format!(
-            "{name}.error is empty; put the expected stderr substring in it"
-        ));
-    }
-    if expected_error.is_none() && !case.with_extension("stdout").exists() {
-        let hint = if ignored {
-            "write the intended output by hand"
+impl ExpectedError {
+    fn exit_code(&self) -> i32 {
+        if self.code.starts_with("E08") {
+            IO_ERROR_EXIT_CODE
         } else {
-            "run with BLESS=1 to create one"
-        };
-        return Err(format!(
-            "has neither {name}.stdout nor {name}.error; {hint}"
-        ));
+            SCRIPT_ERROR_EXIT_CODE
+        }
     }
-    Ok(())
+}
+
+impl Expected {
+    fn read(case: &Path) -> Result<Expected, String> {
+        let issue = match read_optional(&case.with_extension("ignore"))? {
+            Some(text) => Some(issue_reference(&text).ok_or_else(|| {
+                "the `.ignore` file must name the tracking issue, such as `#135`".to_owned()
+            })?),
+            None => None,
+        };
+        let error = match read_optional(&case.with_extension("error"))? {
+            Some(text) => Some(parse_error_file(&text)?),
+            None => None,
+        };
+        let stdout = read_optional(&case.with_extension("stdout"))?.map(|text| normalize(&text));
+        if error.is_none() && stdout.is_none() {
+            return Err(if issue.is_some() {
+                "has neither `.stdout` nor `.error`; write the intended output by hand".to_owned()
+            } else {
+                "has neither `.stdout` nor `.error`; run with BLESS=1 to create one".to_owned()
+            });
+        }
+        let args = read_optional(&case.with_extension("args"))?
+            .map(|text| {
+                normalize(&text)
+                    .lines()
+                    .filter(|line| !line.is_empty())
+                    .map(str::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default();
+        Ok(Expected {
+            stdout,
+            error,
+            args,
+            issue,
+        })
+    }
+
+    fn json(&self) -> bool {
+        self.args.iter().any(|arg| arg == "--json")
+    }
+}
+
+/// Parses an `.error` file: the code line `error[E0xxx]`, then an optional
+/// `hint: <text>` line and other lines.
+fn parse_error_file(text: &str) -> Result<ExpectedError, String> {
+    let text = normalize(text);
+    let mut lines = text.lines().filter(|line| !line.trim().is_empty());
+    let first = lines.next().unwrap_or_default();
+    let code = first
+        .strip_prefix("error[")
+        .and_then(|rest| rest.strip_suffix(']'))
+        .filter(|code| {
+            code.len() == 5
+                && code.starts_with("E0")
+                && code.bytes().skip(1).all(|byte| byte.is_ascii_digit())
+        })
+        .ok_or_else(|| {
+            format!("the first line of the `.error` file must be a code such as `error[E0402]`, not {first:?}")
+        })?;
+    let mut hint = None;
+    let mut others = Vec::new();
+    for line in lines {
+        match line.strip_prefix("hint: ") {
+            Some(text) if hint.is_none() => hint = Some(text.to_owned()),
+            Some(_) => return Err("the `.error` file has more than one `hint:` line".to_owned()),
+            None => others.push(line.to_owned()),
+        }
+    }
+    Ok(ExpectedError {
+        code: code.to_owned(),
+        hint,
+        lines: others,
+    })
 }
 
 /// Returns the first `#<digits>` reference in an `.ignore` file.
@@ -215,13 +344,65 @@ fn issue_reference(text: &str) -> Option<String> {
         .map(|digits| format!("#{digits}"))
 }
 
-/// Runs the interpreter on one case with a deadline.
-fn run_poo(manifest_dir: &Path, case: &Path) -> Result<Outcome, String> {
+fn run_case(manifest_dir: &Path, case: &Path, bless: bool) -> Verdict {
+    let expected = match Expected::read(case) {
+        Ok(expected) => expected,
+        Err(problem) => return Verdict::Failed(problem),
+    };
+    let outcome = run_poo(manifest_dir, case, &expected.args);
+    judge(case, &expected, outcome, bless)
+}
+
+/// The verdict for a case from the outcome of its run.
+fn judge(
+    case: &Path,
+    expected: &Expected,
+    outcome: Result<Outcome, String>,
+    bless: bool,
+) -> Verdict {
+    // A timeout, a panic or a crash is never an expected failure, even for
+    // an ignored case: the interpreter must always end in a value or a
+    // diagnostic.
+    let outcome = match outcome.and_then(|outcome| check_status(&outcome).map(|()| outcome)) {
+        Ok(outcome) => outcome,
+        Err(problem) => return Verdict::Failed(problem),
+    };
+
+    if bless && expected.issue.is_none() {
+        return match bless_case(case, expected, &outcome) {
+            Ok(()) => Verdict::Blessed,
+            Err(problem) => Verdict::Failed(problem),
+        };
+    }
+
+    match (&expected.issue, check_case(expected, &outcome)) {
+        (None, Ok(())) => Verdict::Passed,
+        (None, Err(problem)) => Verdict::Failed(problem),
+        (Some(issue), Err(problem)) => Verdict::Known {
+            issue: issue.clone(),
+            reason: problem.lines().next().unwrap_or_default().to_owned(),
+        },
+        (Some(issue), Ok(())) => Verdict::Failed(format!(
+            "passes but is marked as a known failure; delete its `.ignore` file ({issue})"
+        )),
+    }
+}
+
+struct Outcome {
+    status: ExitStatus,
+    stdout: String,
+    stderr: String,
+}
+
+/// Runs `poo run` on one case with a deadline.
+fn run_poo(manifest_dir: &Path, case: &Path, args: &[String]) -> Result<Outcome, String> {
     // A path relative to the crate root keeps paths in diagnostics stable
     // across machines.
-    let arg = case.strip_prefix(manifest_dir).unwrap_or(case);
+    let path = case.strip_prefix(manifest_dir).unwrap_or(case);
     let mut child = Command::new(env!("CARGO_BIN_EXE_poo"))
-        .arg(arg)
+        .arg("run")
+        .arg(path)
+        .args(args)
         .current_dir(manifest_dir)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -239,7 +420,6 @@ fn run_poo(manifest_dir: &Path, case: &Path) -> Result<Outcome, String> {
     let stderr = join_output(stderr, "stderr")?;
     match status {
         Some(status) => Ok(Outcome {
-            path: arg.display().to_string(),
             status,
             stdout,
             stderr,
@@ -294,28 +474,27 @@ fn wait_with_deadline(child: &mut Child) -> Result<Option<ExitStatus>, String> {
     }
 }
 
-/// Compares an outcome with the case's expectation files.
-fn check_case(case: &Path, outcome: &Outcome) -> Result<(), String> {
+/// Compares an outcome with what the case expects.
+fn check_case(expected: &Expected, outcome: &Outcome) -> Result<(), String> {
     check_status(outcome)?;
-    let expected_error = read_optional(&case.with_extension("error"))?;
-    let expected_stdout = read_optional(&case.with_extension("stdout"))?;
+    let json = expected.json();
     let code = outcome.status.code();
 
-    match &expected_error {
-        Some(expected) => {
-            if code != Some(ERROR_EXIT_CODE) {
+    match &expected.error {
+        Some(error) => {
+            let exit_code = error.exit_code();
+            if code != Some(exit_code) {
                 return Err(format!(
-                    "expected exit code {ERROR_EXIT_CODE} with an error, got {}\n{}",
+                    "expected exit code {exit_code} for {}, got {}\n{}",
+                    error.code,
                     describe_status(outcome.status),
                     streams(outcome)
                 ));
             }
-            let needle = expected.trim();
-            if !outcome.stderr.contains(needle) {
-                return Err(format!(
-                    "stderr does not contain {needle:?}\n{}",
-                    streams(outcome)
-                ));
+            if json {
+                check_json_error(error, outcome)?;
+            } else {
+                check_error(error, outcome)?;
             }
         }
         None => {
@@ -326,16 +505,124 @@ fn check_case(case: &Path, outcome: &Outcome) -> Result<(), String> {
                     streams(outcome)
                 ));
             }
+            if !outcome.stderr.is_empty() {
+                return Err(format!(
+                    "expected nothing on stderr after a successful run\n{}",
+                    streams(outcome)
+                ));
+            }
         }
     }
 
-    if let Some(expected) = expected_stdout {
-        let expected = normalize(&expected);
-        if outcome.stdout != expected {
-            return Err(stdout_mismatch(&expected, &outcome.stdout));
+    if let Some(stdout) = &expected.stdout
+        && outcome.stdout != *stdout
+    {
+        return Err(stdout_mismatch(stdout, &outcome.stdout));
+    }
+    Ok(())
+}
+
+/// Checks the human form of a diagnostic on stderr.
+fn check_error(error: &ExpectedError, outcome: &Outcome) -> Result<(), String> {
+    let first_line = outcome.stderr.lines().next().unwrap_or_default();
+    if !first_line.starts_with(&format!("error[{}]: ", error.code)) {
+        return Err(format!(
+            "expected error[{}], got {first_line:?}\n{}",
+            error.code,
+            streams(outcome)
+        ));
+    }
+    if let Some(hint) = &error.hint {
+        let wanted = format!("= hint: {hint}");
+        if !outcome
+            .stderr
+            .lines()
+            .any(|line| line.trim_start().starts_with(&wanted))
+        {
+            return Err(format!("expected the hint {hint:?}\n{}", streams(outcome)));
+        }
+    }
+    for line in &error.lines {
+        if !contains_expected(&outcome.stderr, line) {
+            return Err(format!(
+                "stderr does not contain {line:?}\n{}",
+                streams(outcome)
+            ));
         }
     }
     Ok(())
+}
+
+/// Checks the diagnostic in the `--json` object on stdout.
+fn check_json_error(error: &ExpectedError, outcome: &Outcome) -> Result<(), String> {
+    if !outcome.stderr.is_empty() {
+        return Err(format!(
+            "expected nothing on stderr with `--json`\n{}",
+            streams(outcome)
+        ));
+    }
+    let code = format!(r#""code":"{}""#, error.code);
+    if !outcome.stdout.contains(&code) {
+        return Err(format!(
+            "stdout does not contain {code}\n{}",
+            streams(outcome)
+        ));
+    }
+    if let Some(hint) = &error.hint {
+        // The hint must start with the expected text, so leave the JSON
+        // string open.
+        let quoted = json_string(hint);
+        let open = quoted.strip_suffix('"').unwrap_or(&quoted);
+        let wanted = format!(r#""hint":{open}"#);
+        if !outcome.stdout.contains(&wanted) {
+            return Err(format!(
+                "stdout does not contain {wanted}\n{}",
+                streams(outcome)
+            ));
+        }
+    }
+    for line in &error.lines {
+        if !contains_expected(&outcome.stdout, line) {
+            return Err(format!(
+                "stdout does not contain {line:?}\n{}",
+                streams(outcome)
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Whether `expected` appears in `stream`. A line that ends with a digit,
+/// such as the location `case.poo:2:9`, must not continue with another
+/// digit there, so it does not match `case.poo:2:91`.
+fn contains_expected(stream: &str, expected: &str) -> bool {
+    let ends_with_digit = expected.ends_with(|c: char| c.is_ascii_digit());
+    stream.match_indices(expected).any(|(at, _)| {
+        let next = stream
+            .get(at + expected.len()..)
+            .and_then(|rest| rest.chars().next());
+        !(ends_with_digit && next.is_some_and(|c| c.is_ascii_digit()))
+    })
+}
+
+/// `text` as a JSON string, escaped the way `poo.diagnostic/v1` escapes it.
+fn json_string(text: &str) -> String {
+    let mut out = String::from('"');
+    for ch in text.chars() {
+        match ch {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            _ if u32::from(ch) < 0x20 => {
+                let _ = write!(out, "\\u{:04x}", u32::from(ch));
+            }
+            _ => out.push(ch),
+        }
+    }
+    out.push('"');
+    out
 }
 
 /// Rejects outcomes that never count as a pass, blessed or not.
@@ -345,7 +632,7 @@ fn check_status(outcome: &Outcome) -> Result<(), String> {
             "the interpreter panicked (exit code {PANIC_EXIT_CODE})\n{}",
             streams(outcome)
         )),
-        Some(0) | Some(ERROR_EXIT_CODE) => Ok(()),
+        Some(0 | SCRIPT_ERROR_EXIT_CODE | IO_ERROR_EXIT_CODE) => Ok(()),
         _ => Err(format!(
             "unexpected termination: {}\n{}",
             describe_status(outcome.status),
@@ -356,12 +643,11 @@ fn check_status(outcome: &Outcome) -> Result<(), String> {
 
 /// Rewrites the expectation files from the actual outcome.
 ///
-/// A successful run writes `.stdout` and removes a stale `.error`. An error
-/// run writes stderr's first line, without the `in '<case path>': ` prefix,
-/// to `.error`, unless the existing `.error` still matches (so hand-trimmed
-/// substrings survive), and refreshes `.stdout` only when the case already
-/// has one.
-fn bless_case(case: &Path, outcome: &Outcome) -> Result<(), String> {
+/// A successful run writes `.stdout` and removes a stale `.error`. A failed
+/// run keeps an `.error` that still matches, so hand-written hint and
+/// location lines survive, and otherwise writes the code line alone; it
+/// refreshes `.stdout` only when the case already has one.
+fn bless_case(case: &Path, expected: &Expected, outcome: &Outcome) -> Result<(), String> {
     check_status(outcome)?;
     let stdout_path = case.with_extension("stdout");
     let error_path = case.with_extension("error");
@@ -373,27 +659,35 @@ fn bless_case(case: &Path, outcome: &Outcome) -> Result<(), String> {
         return write_file(&stdout_path, &outcome.stdout);
     }
 
-    let still_matches = read_optional(&error_path)?.is_some_and(|expected| {
-        let needle = expected.trim();
-        !needle.is_empty() && outcome.stderr.contains(needle)
+    let still_matches = expected.error.as_ref().is_some_and(|error| {
+        outcome.status.code() == Some(error.exit_code())
+            && if expected.json() {
+                check_json_error(error, outcome).is_ok()
+            } else {
+                check_error(error, outcome).is_ok()
+            }
     });
     if !still_matches {
-        let first_line = outcome
-            .stderr
-            .lines()
-            .find(|line| !line.trim().is_empty())
-            .unwrap_or_default();
-        // Drop the path so the expectation survives moving the case.
-        let path_prefix = format!("'{}': ", outcome.path);
-        let message = first_line
-            .split_once(&path_prefix)
-            .map_or(first_line, |(_, message)| message);
-        write_file(&error_path, &format!("{message}\n"))?;
+        let code = actual_code(expected.json(), outcome)
+            .ok_or_else(|| format!("found no diagnostic code\n{}", streams(outcome)))?;
+        write_file(&error_path, &format!("error[{code}]\n"))?;
     }
     if stdout_path.exists() {
         write_file(&stdout_path, &outcome.stdout)?;
     }
     Ok(())
+}
+
+/// The code of the diagnostic in an outcome, such as `E0402`.
+fn actual_code(json: bool, outcome: &Outcome) -> Option<String> {
+    let code = if json {
+        let (_, rest) = outcome.stdout.split_once(r#""code":""#)?;
+        rest.split('"').next()?
+    } else {
+        let rest = outcome.stderr.strip_prefix("error[")?;
+        rest.split(']').next()?
+    };
+    Some(code.to_owned())
 }
 
 fn stdout_mismatch(expected: &str, actual: &str) -> String {
@@ -455,7 +749,7 @@ fn cap(text: &str) -> Cow<'_, str> {
     }
     Cow::Owned(format!(
         "{}\n[... {} more bytes truncated]",
-        &text[..end],
+        text.get(..end).unwrap_or_default(),
         text.len() - end
     ))
 }
@@ -482,4 +776,55 @@ fn read_optional(path: &Path) -> Result<Option<String>, String> {
 
 fn write_file(path: &Path, contents: &str) -> Result<(), String> {
     fs::write(path, contents).map_err(|error| format!("cannot write {}: {error}", path.display()))
+}
+
+// ---------------------------------------------------------------------------
+// The harness's own rules
+// ---------------------------------------------------------------------------
+
+#[test]
+fn harness_location_lines_do_not_match_longer_numbers() {
+    let stderr = "error[E0203]: expected `;`\n --> tests/conformance/a/case.poo:2:91\n";
+    assert!(!contains_expected(stderr, "case.poo:2:9"));
+    assert!(contains_expected(stderr, "case.poo:2:91"));
+    let stderr = " --> case.poo:2:9\n --> case.poo:2:91";
+    assert!(contains_expected(stderr, "case.poo:2:9"));
+    assert!(contains_expected("--> case.poo:12:3", "case.poo:12:3"));
+    assert!(contains_expected("boom 12", "boom"));
+}
+
+#[cfg(unix)]
+#[test]
+fn harness_crashes_fail_even_when_ignored() {
+    use std::os::unix::process::ExitStatusExt;
+
+    let expected = Expected {
+        stdout: Some(String::new()),
+        error: None,
+        args: Vec::new(),
+        issue: Some("#135".to_owned()),
+    };
+    let case = Path::new("tests/conformance/area/case.poo");
+    let panicked = Outcome {
+        status: ExitStatus::from_raw(PANIC_EXIT_CODE << 8),
+        stdout: String::new(),
+        stderr: "thread 'main' panicked".to_owned(),
+    };
+    assert!(matches!(
+        judge(case, &expected, Ok(panicked), false),
+        Verdict::Failed(problem) if problem.contains("panicked")
+    ));
+    assert!(matches!(
+        judge(case, &expected, Err("timed out after 60s and was killed".to_owned()), false),
+        Verdict::Failed(problem) if problem.contains("timed out")
+    ));
+    let failed = Outcome {
+        status: ExitStatus::from_raw(SCRIPT_ERROR_EXIT_CODE << 8),
+        stdout: String::new(),
+        stderr: "error[E0411]: `vec` has no method `sorted`\n".to_owned(),
+    };
+    assert!(matches!(
+        judge(case, &expected, Ok(failed), false),
+        Verdict::Known { issue, .. } if issue == "#135"
+    ));
 }

@@ -1,3 +1,0 @@
-use std::poutln;
-
-poutln(true and 1, " ", 0 or "", " ", not 1);

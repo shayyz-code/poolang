@@ -485,6 +485,9 @@ pub mod codes {
         ENGINE_UNAVAILABLE = "E0805";
         /// E0806: the engine stopped unexpectedly, which is a bug in PooLang.
         INTERNAL_ERROR = "E0806";
+        /// E0807: the script's output could not be written, for example
+        /// because the disk is full.
+        OUTPUT_FAILED = "E0807";
     }
 
     // Fails the build if a code is not `E` followed by four digits in the
