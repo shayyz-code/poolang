@@ -1700,26 +1700,26 @@ fn spec_runtime_std_modules_are_not_available_yet() {
 }
 
 #[test]
-fn spec_runtime_tools_are_not_granted() {
+fn spec_runtime_tools_cannot_be_called_yet() {
+    // The checks reject a tool the host has not granted, so a tool that
+    // reaches the runtime is a granted one, which this version cannot call
+    // (#135). The diagnostic must not claim that it is not granted.
     let src = r#"use tools::search; println("never");"#;
     let (out, result) = outcome(src);
-    let error = result.expect_err("tools are not granted");
+    let error = result.expect_err("tools cannot be called");
     assert_eq!(out, "");
     check_error(src, &error, codes::UNGRANTED_TOOL, "tools::search", 0);
     assert_eq!(
-        hint(&error),
-        "grant `tools::search` to the engine (CLI: `--allow tools::search`)"
+        error.message,
+        "`tools::search` cannot be used: this version of PooLang cannot call host tools yet (#135)"
     );
+    assert_eq!(hint(&error), "remove `tools::search` from the script");
     let src = r#"println("before"); tools::search("q");"#;
     let (out, result) = outcome(src);
     assert_eq!(out, "before\n");
-    check_error(
-        src,
-        &result.expect_err("ungranted"),
-        codes::UNGRANTED_TOOL,
-        "tools::search",
-        0,
-    );
+    let error = result.expect_err("tools cannot be called");
+    check_error(src, &error, codes::UNGRANTED_TOOL, "tools::search", 0);
+    assert!(!error.message.contains("not granted"), "{error}");
 }
 
 // ---------------------------------------------------------------------------
