@@ -14,21 +14,23 @@ When these disagree, the earlier one wins and the later one has the bug:
 
 ## Project Structure
 
-v0.2 is a staged rewrite of the v0.1 interpreter:
+The interpreter is a pipeline. Each stage returns the first problem as a `Diagnostic`:
 
-- The v0.2 core lands in milestone M2 as `src/diag.rs` (spans, diagnostics, the code catalogue), `src/syntax/` (lexer, AST, parser), `src/check/` (static checks) and `src/runtime/` (values, evaluator, budgets).
-- The v0.1 interpreter (`src/lexer.rs`, `src/parser.rs`, `src/interpreter.rs`, `src/type_inference.rs`, `src/visitor.rs`, `src/errors.rs`, `src/ast.rs`) and `tests/language_specs/` are deleted at the cutover (#121). Do not fix or extend them.
-- `src/lib.rs` is the embedding API, and `src/main.rs` is the `poo` CLI.
-- Tests: `tests/conformance/` runs the `poo` binary on every case. Other `tests/*.rs` files are Rust specs named `spec_<component>_<behavior>`.
+- `src/diag.rs`: spans, diagnostics, the code catalogue, and human and JSON rendering.
+- `src/syntax/`: the lexer, the AST and the parser (E01, E02).
+- `src/check/`: the static checks that run before execution, including tool grants (E03, E06).
+- `src/runtime/`: values, the evaluator, the prelude, the method and module registries, the output sink and budgets (E04, E05).
+- `src/lib.rs` is the embedding API (`Engine`), and `src/main.rs` is the `poo` CLI (`poo run`, `poo check`).
+- Tests: `tests/conformance/` runs `poo run` on every case (format in its `README.md`). Other `tests/*.rs` files are Rust specs named `spec_<component>_<behavior>`: `api.rs` (the `Engine`), `cli.rs`, `lexer.rs`, `parser.rs`, `check.rs`, `runtime.rs` and `examples.rs`. `never_panics.rs` is the never-panic harness (`just fuzz`).
 - `docs/src/` holds the book sources (`docs/book/` is generated output), `examples/` holds sample programs, and `dist-workspace.toml` configures releases.
 
 ## Testing
 
 Write the failing test first. Cover the success path and every relevant failure path.
 
-- **Language behaviour:** add a conformance case, `tests/conformance/<area>/<case>.poo`, plus a `.stdout` or `.error` file. Mark behaviour that is specified but not implemented with a `.ignore` file naming its tracking issue. Until the cutover, the corpus runs the v0.1 binary, so the new v0.2 modules are specified with Rust specs in `tests/*.rs`.
-- **Embedding API and modules:** Rust specs in `tests/*.rs`.
-- **Failures** are typed diagnostics with a code, a span and a hint, written for an LLM reader. They are never panics. v0.2 modules deny `unwrap`, `expect`, `panic!`, slice indexing and `unreachable!`.
+- **Language behaviour:** add a conformance case, `tests/conformance/<area>/<case>.poo`, plus a `.stdout` or `.error` file. Mark behaviour that is specified but not implemented with a `.ignore` file naming its tracking issue; an issue that implements the behaviour deletes the markers that name it.
+- **Embedding API, CLI and modules:** Rust specs in `tests/*.rs`.
+- **Failures** are typed diagnostics with a code, a span and a hint, written for an LLM reader. They are never panics. The crate root denies `unwrap`, `expect`, `panic!`, `todo!`, `unimplemented!`, slice indexing, string slicing and `unreachable!`.
 
 ## Commands
 
@@ -36,7 +38,7 @@ Write the failing test first. Cover the success path and every relevant failure 
 - `just check` adds the book build, `dist generate --check` and `cargo deny check`. It must pass before review.
 - `just case <filter>` runs the conformance cases whose name contains the filter. `just bless <filter>` rewrites their expected files; review the diff before committing.
 - `just setup` enables the commit-msg hook (once per clone).
-- `cargo run -- <file.poo>` runs a script.
+- `cargo run -- run <file.poo>` runs a script, and `cargo run -- check <file.poo>` only checks it.
 
 ## Issues, Commits & Pull Requests
 

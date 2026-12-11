@@ -63,12 +63,13 @@ Run `just tools` to compare installed versions against the pinned ones.
    ```
 2. **Run a sample program**:
    ```bash
-   cargo run -- examples/app.poo
+   cargo run -- run examples/orders_report.poo
    ```
 3. **Run the checks**:
    ```bash
    just check-fast  # formatting, compilation, Clippy, and tests
    just check       # everything required before review
+   just case scope/ # the conformance cases whose name contains the filter
    just fuzz        # the never-panic harness with its summary; `just fuzz 0x1` picks a seed
    ```
 
@@ -82,10 +83,16 @@ Configure releases in `dist-workspace.toml`; `.github/workflows/v-release.yml` i
 
 ## Architectural Overview
 
-- **Lexer (`src/lexer.rs`)**: Converts source text into a stream of tokens.
-- **Parser (`src/parser.rs`)**: Consumes tokens and builds an Abstract Syntax Tree (AST).
-- **Interpreter (`src/interpreter.rs`)**: Walks the AST and executes the logic.
-- **AST (`src/ast.rs`)**: Defines the structure of the language.
+The language contract is `docs/src/reference/language.md`, and the conformance corpus in `tests/conformance/` turns it into executable cases. The interpreter is a pipeline; each stage returns the first problem as a `Diagnostic`:
+
+- **Diagnostics (`src/diag.rs`)**: spans, the code catalogue, and human and JSON rendering.
+- **Syntax (`src/syntax/`)**: the lexer turns source text into tokens, and the parser builds the syntax tree.
+- **Checks (`src/check/`)**: names, scopes, `mut`, function arity, `std` paths and tool grants, before any statement runs.
+- **Runtime (`src/runtime/`)**: copy-on-write values, the evaluator, the prelude, the output sink and the budgets.
+- **Embedding API (`src/lib.rs`)**: `Engine`, which checks and runs scripts with a host's budgets and grants.
+- **CLI (`src/main.rs`)**: `poo run` and `poo check`.
+
+The crate root denies `unwrap`, `expect`, `panic!`, `todo!`, `unimplemented!`, slice indexing, string slicing and `unreachable!`: untrusted scripts must end in a value or a diagnostic, never a crash.
 
 ## Style Guide
 

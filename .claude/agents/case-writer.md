@@ -44,5 +44,5 @@ You do not implement the behaviour.
    `.ignore` is a finding: report whether the bug is in the interpreter or in the
    case.
 
-Until the v0.2 cutover (#121) the corpus runs the v0.1 binary. Before then, write v0.2
-cases only if the caller asks, and mark them `.ignore #121`.
+Mark a case for behaviour that is specified but not implemented yet with `.ignore`
+naming its open tracking issue; remove the marker in the PR that implements it.

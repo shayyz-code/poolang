@@ -30,8 +30,8 @@ diagnostics readable by an LLM.
      `cargo test --test <file> <name>`) and confirm they fail for the expected reason.
 4. Make the smallest change that turns them green. Failures are `Diagnostic`s with a
    code from the catalogue in `src/diag.rs`, a span and an actionable hint. Never add
-   `panic!`, `unwrap`, `expect`, slice indexing or `unreachable!` to the v0.2 modules,
-   whose lint wall denies them. Do not change the v0.1 interpreter modules.
+   `panic!`, `unwrap`, `expect`, slice indexing or `unreachable!`; the crate-wide lint
+   wall denies them.
 5. When user-visible behaviour changes, update `docs/src/` and `README.md`. Do not edit
    `README.mm.md`, `docs/book/` or `.github/workflows/v-release.yml`.
 6. Run `just check-fast` while iterating and `just check` before pushing. Every check
