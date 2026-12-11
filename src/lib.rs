@@ -20,7 +20,8 @@
 //! - [`syntax`]: the v0.2 tokens, lexer ([`syntax::lex`]), syntax tree
 //!   ([`syntax::ast`]) and parser ([`syntax::parse`]).
 //! - [`check`]: the static checks that run before execution
-//!   ([`check::check`]): names, scopes, `mut`, function arity and `std` paths.
+//!   ([`check::check`]): names, scopes, `mut`, function arity, `std` paths
+//!   and tool grants ([`check::Grants`]).
 //!
 //! ## Embedding API
 //!
