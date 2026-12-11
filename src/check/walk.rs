@@ -5,6 +5,7 @@
 //! their frames small by building diagnostics in separate functions, and
 //! every result boxes its diagnostic, as the parser does.
 
+use super::Grants;
 use super::modules::{self, Item, ItemKind, Module};
 use super::suggest::near_miss;
 use crate::diag::{Diagnostic, Span, codes};
@@ -42,6 +43,8 @@ enum Entity<'a> {
     Builtin(&'static Item),
     /// A `std` module brought in by `use`, such as `math`.
     Module(&'static Module),
+    /// A granted host tool brought in by `use`.
+    Tool,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -91,6 +94,8 @@ enum Lookup<'a> {
 enum Target {
     Module(&'static Module),
     Item(&'static Module, &'static Item),
+    /// A granted host tool.
+    Tool,
 }
 
 impl Target {
@@ -98,6 +103,7 @@ impl Target {
         match self {
             Target::Module(module) => Entity::Module(module),
             Target::Item(_, item) => Entity::Builtin(item),
+            Target::Tool => Entity::Tool,
         }
     }
 }
@@ -107,12 +113,15 @@ impl Target {
 type Imports<'a> = Vec<(&'a Ident, CResult<Entity<'a>>)>;
 
 /// What the path before `::{...}` in a `use` names.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 enum Prefix {
     /// `use std::{math, json};`
     Std,
     /// `use std::math::{sqrt, PI};`
     Module(&'static Module),
+    /// `use tools::{search, fetch};` or `use tools::web::{get};`, with the
+    /// path before `::{`.
+    Tools(String),
 }
 
 /// The parameters of a function whose arguments the checker counts.
@@ -206,6 +215,7 @@ impl<'a> Scope<'a> {
 }
 
 pub(super) struct Checker<'a> {
+    grants: &'a Grants,
     /// The top-level scope.
     top: HashMap<&'a str, TopEntry<'a>>,
     /// The scopes inside the top level or the current function, innermost
@@ -219,8 +229,9 @@ pub(super) struct Checker<'a> {
 impl<'a> Checker<'a> {
     /// A checker whose top-level scope holds the prelude and every top-level
     /// declaration of `program`.
-    pub(super) fn new(program: &'a Program) -> Checker<'a> {
+    pub(super) fn new(program: &'a Program, grants: &'a Grants) -> Checker<'a> {
         let mut checker = Checker {
+            grants,
             top: HashMap::new(),
             scopes: Vec::new(),
             function: None,
@@ -645,7 +656,7 @@ impl<'a> Checker<'a> {
     fn path_value(&self, segments: &'a [Ident], span: Span) -> CResult {
         match self.resolve_path(segments, span, false)? {
             Target::Module(module) => fail(module_as_value(&path_text(segments), module, span)),
-            Target::Item(..) => Ok(()),
+            Target::Item(..) | Target::Tool => Ok(()),
         }
     }
 
@@ -748,16 +759,17 @@ impl<'a> Checker<'a> {
         let prefix = self.resolve_prefix(&decl.path, items, span)?;
         Ok(items
             .iter()
-            .map(|item| (item, resolve_item(prefix, item)))
+            .map(|item| (item, self.resolve_item(&prefix, item)))
             .collect())
     }
 
-    /// What the path before `::{...}` names: `std` or a `std` module.
+    /// What the path before `::{...}` names: `std`, a `std` module, or a
+    /// namespace of host tools.
     fn resolve_prefix(&self, path: &'a [Ident], items: &[Ident], span: Span) -> CResult<Prefix> {
-        if let [root] = path
-            && root.name == "std"
-        {
-            return Ok(Prefix::Std);
+        match path {
+            [root] if root.name == "std" => return Ok(Prefix::Std),
+            [root, ..] if root.name == "tools" => return Ok(Prefix::Tools(path_text(path))),
+            _ => {}
         }
         match self.resolve_path(path, span, true)? {
             Target::Module(module) => Ok(Prefix::Module(module)),
@@ -765,12 +777,42 @@ impl<'a> Checker<'a> {
                 let next = items.first().map_or(span, |next| next.span);
                 fail(not_a_module(module, item, next))
             }
+            // Not reached: a path from `tools` is a `Prefix::Tools`.
+            Target::Tool => Ok(Prefix::Tools(path_text(path))),
         }
     }
 
-    /// Resolves a module path such as `std::math::sqrt`. In a `use`, the
-    /// path must start at `std`; in an expression it may also start at a
-    /// module brought in by `use`, such as `math::sqrt`.
+    /// What an item of `use prefix::{item}` refers to.
+    fn resolve_item<'e>(&self, prefix: &Prefix, item: &Ident) -> CResult<Entity<'e>> {
+        match prefix {
+            Prefix::Std => match modules::std_module(&item.name) {
+                Some(module) => Ok(Entity::Module(module)),
+                None => fail(unknown_std_module(item)),
+            },
+            Prefix::Module(module) => match module.item(&item.name) {
+                Some(found) => Ok(Entity::Builtin(found)),
+                None => fail(unknown_item(module, item)),
+            },
+            Prefix::Tools(namespace) => {
+                self.granted(&format!("{namespace}::{}", item.name), item.span)?;
+                Ok(Entity::Tool)
+            }
+        }
+    }
+
+    /// E0601 unless the host has granted the tool at `path`.
+    fn granted(&self, path: &str, span: Span) -> CResult {
+        if self.grants.is_granted(path) {
+            Ok(())
+        } else {
+            fail(ungranted(path, span))
+        }
+    }
+
+    /// Resolves a module path such as `std::math::sqrt` or `tools::search`.
+    /// In a `use`, the path must start at `std` or `tools`; in an expression
+    /// it may also start at a module brought in by `use`, such as
+    /// `math::sqrt`. A path from `tools` must name a granted tool.
     fn resolve_path(&self, segments: &'a [Ident], span: Span, in_use: bool) -> CResult<Target> {
         let Some((root, rest)) = segments.split_first() else {
             return fail(
@@ -779,6 +821,13 @@ impl<'a> Checker<'a> {
                     .with_hint("write a full path, such as `std::math::sqrt`"),
             );
         };
+        if root.name == "tools"
+            && let Some(last) = segments.last()
+            && segments.len() > 1
+        {
+            self.granted(&path_text(segments), root.span.to(last.span))?;
+            return Ok(Target::Tool);
+        }
         let (module, rest) = if root.name == "std" {
             let Some((name, rest)) = rest.split_first() else {
                 return fail(std_alone(root));
@@ -787,15 +836,8 @@ impl<'a> Checker<'a> {
                 Some(module) => (module, rest),
                 None => return fail(unknown_std_module(name)),
             }
-        } else if let (
-            false,
-            Some(TopEntry {
-                entity: Entity::Module(module),
-                ..
-            }),
-        ) = (in_use, self.top.get(root.name.as_str()))
-        {
-            (*module, rest)
+        } else if !in_use && let Some(module) = self.imported_module(&root.name) {
+            (module, rest)
         } else {
             return fail(self.unknown_root(root, segments, in_use));
         };
@@ -809,6 +851,17 @@ impl<'a> Checker<'a> {
             return fail(not_a_module(module, item, next.span));
         }
         Ok(Target::Item(module, item))
+    }
+
+    /// The `std` module that a `use` brought in as `name`, such as `math`.
+    fn imported_module(&self, name: &str) -> Option<&'static Module> {
+        match self.top.get(name) {
+            Some(TopEntry {
+                entity: Entity::Module(module),
+                ..
+            }) => Some(module),
+            _ => None,
+        }
     }
 
     /// E0307 for a path that does not start at `std` or an imported module.
@@ -838,7 +891,7 @@ impl<'a> Checker<'a> {
                 )
             }
         } else {
-            let mut roots = vec!["std"];
+            let mut roots = vec!["std", "tools"];
             if !in_use {
                 roots.extend(self.top.iter().filter_map(|(name, entry)| {
                     matches!(entry.entity, Entity::Module(_)).then_some(*name)
@@ -846,26 +899,14 @@ impl<'a> Checker<'a> {
             }
             match near_miss(shown, roots) {
                 Some(near) => format!("did you mean {}?", quote(near)),
-                None => "module paths start at `std`, such as `std::math::sqrt`".to_string(),
+                None => "module paths start at `std` or `tools`, such as `std::math::sqrt` or \
+                         `tools::search`"
+                    .to_string(),
             }
         };
         Diagnostic::new(codes::UNKNOWN_MODULE_ITEM, message)
             .with_span(root.span)
             .with_hint(hint)
-    }
-}
-
-/// What an item of `use prefix::{item}` refers to.
-fn resolve_item<'a>(prefix: Prefix, item: &Ident) -> CResult<Entity<'a>> {
-    match prefix {
-        Prefix::Std => match modules::std_module(&item.name) {
-            Some(module) => Ok(Entity::Module(module)),
-            None => fail(unknown_std_module(item)),
-        },
-        Prefix::Module(module) => match module.item(&item.name) {
-            Some(found) => Ok(Entity::Builtin(found)),
-            None => fail(unknown_item(module, item)),
-        },
     }
 }
 
@@ -925,7 +966,7 @@ fn redeclared(name: &Ident, previous: Previous<'_>) -> Diagnostic {
             format!("{shown} is already declared as a function"),
             "rename one of them; functions cannot be overloaded".to_string(),
         ),
-        Previous::Top(Entity::Builtin(_) | Entity::Module(_)) => (
+        Previous::Top(Entity::Builtin(_) | Entity::Module(_) | Entity::Tool) => (
             format!("{shown} is already brought into scope by `use`"),
             format!("{rename}, or remove the duplicate `use`"),
         ),
@@ -1040,7 +1081,9 @@ fn not_a_binding(root: &Ident, entity: Entity<'_>, change: Change<'_>) -> Diagno
             ..
         }) => "a constant",
         Entity::Module(_) => "a module",
-        Entity::Binding(_) | Entity::Function(_) | Entity::Builtin(_) => "a function",
+        Entity::Binding(_) | Entity::Function(_) | Entity::Builtin(_) | Entity::Tool => {
+            "a function"
+        }
     };
     Diagnostic::new(
         codes::ASSIGN_TO_IMMUTABLE,
@@ -1186,6 +1229,35 @@ fn module_as_value(written: &str, module: &Module, span: Span) -> Diagnostic {
         "use one of its items, such as {}",
         quote(&format!("{prefix}{}", module.example))
     ))
+}
+
+/// E0601 for a tool the host has not granted.
+fn ungranted(path: &str, span: Span) -> Diagnostic {
+    let shown = quote_path(path);
+    let flag = quote_path(&format!("--allow {path}"));
+    Diagnostic::new(
+        codes::UNGRANTED_TOOL,
+        format!("the host has not granted {shown}"),
+    )
+    .with_span(span)
+    .with_hint(format!("grant {shown} to the engine (CLI: {flag})"))
+}
+
+/// The longest tool path that a message quotes in full, in chars. The grant
+/// is the actionable part, so it is cut only if it is very long.
+const PATH_CHARS: usize = 200;
+
+/// Quotes a path in full when it is plain text of a bounded length, and
+/// through [`quote`] otherwise.
+fn quote_path(path: &str) -> String {
+    let plain = path
+        .chars()
+        .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '_' | ':' | '-' | ' '));
+    if plain && path.len() <= PATH_CHARS {
+        format!("`{path}`")
+    } else {
+        quote(path)
+    }
 }
 
 /// E0307 for `std` with nothing after it.

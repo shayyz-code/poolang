@@ -4,7 +4,7 @@
 //! `poo::check::check` on it. The contract is
 //! `docs/src/reference/language.md`, §3, §3.1, §7 and §9.
 
-use poo::check::check;
+use poo::check::{Grants, check};
 use poo::diag::{Code, Diagnostic, Kind, Span, codes};
 use poo::syntax::{MAX_NESTING, parse};
 use std::thread;
@@ -13,14 +13,18 @@ use std::thread;
 // Helpers
 // ---------------------------------------------------------------------------
 
-fn checked(src: &str) -> Result<(), Diagnostic> {
+fn checked_with(src: &str, grants: &Grants) -> Result<(), Diagnostic> {
     let program = parse(src)
         .unwrap_or_else(|error| panic!("{src:?} must parse:\n{}", error.render(src, "test.poo")));
-    check(&program)
+    check(&program, grants)
 }
 
 fn ok(src: &str) {
-    if let Err(error) = checked(src) {
+    ok_with(src, &Grants::none());
+}
+
+fn ok_with(src: &str, grants: &Grants) {
+    if let Err(error) = checked_with(src, grants) {
         panic!(
             "{src:?} must pass the checks:\n{}",
             error.render(src, "test.poo")
@@ -28,8 +32,8 @@ fn ok(src: &str) {
     }
 }
 
-fn error(src: &str) -> Diagnostic {
-    match checked(src) {
+fn error_with(src: &str, grants: &Grants) -> Diagnostic {
+    match checked_with(src, grants) {
         Ok(()) => panic!("{src:?} must fail the checks"),
         Err(error) => error,
     }
@@ -70,7 +74,11 @@ fn span_of(src: &str, at: &str, nth: usize) -> Span {
 
 /// Asserts that `src` fails with `code` at the `nth` occurrence of `at`.
 fn fails_nth(src: &str, code: Code, at: &str, nth: usize) -> Diagnostic {
-    let error = error(src);
+    fails_nth_with(src, &Grants::none(), code, at, nth)
+}
+
+fn fails_nth_with(src: &str, grants: &Grants, code: Code, at: &str, nth: usize) -> Diagnostic {
+    let error = error_with(src, grants);
     let rendered = error.render(src, "test.poo");
     assert_eq!(error.code, code, "wrong code for {src:?}:\n{rendered}");
     assert_eq!(
@@ -116,6 +124,8 @@ fn spec_check_codes_are_check_codes() {
         assert_eq!(code.as_str(), text);
         assert_eq!(code.kind(), Kind::Check);
     }
+    assert_eq!(codes::UNGRANTED_TOOL.as_str(), "E0601");
+    assert_eq!(codes::UNGRANTED_TOOL.kind(), Kind::Capability);
 }
 
 #[test]
@@ -1174,7 +1184,7 @@ fn spec_check_reports_a_path_that_does_not_start_at_a_module() {
     let error = fails("foo::bar(1);", codes::UNKNOWN_MODULE_ITEM, "foo");
     assert_eq!(
         hint(&error),
-        "module paths start at `std`, such as `std::math::sqrt`"
+        "module paths start at `std` or `tools`, such as `std::math::sqrt` or `tools::search`"
     );
 
     let error = fails("println(sdt::math::PI);", codes::UNKNOWN_MODULE_ITEM, "sdt");
@@ -1425,6 +1435,174 @@ fn spec_check_accepts_str_keyed_map_types() {
 }
 
 // ---------------------------------------------------------------------------
+// E0601: tool grants
+// ---------------------------------------------------------------------------
+
+#[test]
+fn spec_check_grants_name_tool_paths() {
+    let none = Grants::none();
+    assert!(!none.is_granted("tools::search"));
+    assert_eq!(Grants::default(), none);
+
+    let mut grants = Grants::new(["tools::search", "tools::web::fetch"]);
+    assert!(grants.is_granted("tools::search"));
+    assert!(grants.is_granted("tools::web::fetch"));
+    assert!(!grants.is_granted("tools::web"));
+    assert!(!grants.is_granted("tools::Search"));
+    assert!(!grants.is_granted("tools::delete"));
+
+    grants.grant("tools::delete");
+    assert!(grants.is_granted("tools::delete"));
+    let owned = Grants::new(vec![String::from("tools::delete")]);
+    assert!(owned.is_granted("tools::delete"));
+}
+
+#[test]
+fn spec_check_reports_an_ungranted_tool_import() {
+    let error = fails(
+        "use tools::search;\npoo hits = search(\"rust\");",
+        codes::UNGRANTED_TOOL,
+        "tools::search",
+    );
+    assert_eq!(error.kind(), Kind::Capability);
+    assert_eq!(error.message, "the host has not granted `tools::search`");
+    assert_eq!(
+        hint(&error),
+        "grant `tools::search` to the engine (CLI: `--allow tools::search`)"
+    );
+
+    let grants = Grants::new(["tools::search"]);
+    let error = fails_nth_with(
+        "use tools::{search, fetch};",
+        &grants,
+        codes::UNGRANTED_TOOL,
+        "fetch",
+        0,
+    );
+    assert_eq!(error.message, "the host has not granted `tools::fetch`");
+}
+
+#[test]
+fn spec_check_accepts_granted_tools() {
+    let grants = Grants::new(["tools::search", "tools::fetch_orders", "tools::web::get"]);
+    ok_with(
+        r#"
+use tools::search;
+use tools::{fetch_orders};
+use tools::web::{get};
+poof first(q: str) -> any {
+    return search(q, 10)[0];
+}
+poo orders = fetch_orders({region: "eu"});
+println(first("rust"), get(), tools::search(), tools::web::get(1, 2, 3));
+poo f = tools::search;
+"#,
+        &grants,
+    );
+}
+
+#[test]
+fn spec_check_reports_an_ungranted_tool_path() {
+    let error = fails(
+        "poo hits = tools::search(\"rust\");",
+        codes::UNGRANTED_TOOL,
+        "tools::search",
+    );
+    assert_eq!(
+        hint(&error),
+        "grant `tools::search` to the engine (CLI: `--allow tools::search`)"
+    );
+
+    // Before anything runs: in a function that is never called, in code
+    // that never runs, and without a call.
+    fails(
+        "poof never() { tools::delete_all(); }",
+        codes::UNGRANTED_TOOL,
+        "tools::delete_all",
+    );
+    fails(
+        "if false { tools::delete_all(); }",
+        codes::UNGRANTED_TOOL,
+        "tools::delete_all",
+    );
+    fails(
+        "poo f = tools::delete_all;",
+        codes::UNGRANTED_TOOL,
+        "tools::delete_all",
+    );
+
+    // A grant names one exact path.
+    let grants = Grants::new(["tools::web"]);
+    fails_nth_with(
+        "tools::web::get();",
+        &grants,
+        codes::UNGRANTED_TOOL,
+        "tools::web::get",
+        0,
+    );
+}
+
+#[test]
+fn spec_check_reports_a_long_tool_name_in_full() {
+    let name = format!("tools::{}", "fetch_".repeat(12));
+    let error = fails(&format!("{name}();"), codes::UNGRANTED_TOOL, &name);
+    assert_eq!(
+        hint(&error),
+        format!("grant `{name}` to the engine (CLI: `--allow {name}`)")
+    );
+}
+
+#[test]
+fn spec_check_imported_tools_are_top_level_names() {
+    let grants = Grants::new(["tools::search"]);
+    fails_nth_with(
+        "use tools::search;\npoo search = 1;",
+        &grants,
+        codes::REDECLARED_NAME,
+        "search",
+        1,
+    );
+    let error = fails_nth_with(
+        "use tools::search;\nsearch = 1;",
+        &grants,
+        codes::ASSIGN_TO_IMMUTABLE,
+        "search",
+        1,
+    );
+    assert_eq!(error.message, "cannot assign to `search`: it is a function");
+    fails_nth_with(
+        "use tools::search;\nsearch::x();",
+        &grants,
+        codes::UNKNOWN_MODULE_ITEM,
+        "search",
+        1,
+    );
+    // Without the import, the tool's bare name is not declared.
+    fails_nth_with("search(1);", &grants, codes::UNDECLARED_NAME, "search", 0);
+    let error = fails("tool::search(1);", codes::UNKNOWN_MODULE_ITEM, "tool");
+    assert_eq!(hint(&error), "did you mean `tools`?");
+}
+
+#[test]
+fn spec_check_reports_tools_in_source_order() {
+    fails(
+        "println(missing);\ntools::search();",
+        codes::UNDECLARED_NAME,
+        "missing",
+    );
+    fails(
+        "tools::search();\nprintln(missing);",
+        codes::UNGRANTED_TOOL,
+        "tools::search",
+    );
+    fails(
+        "use std::math::{sqrt, nope};\nuse tools::search;",
+        codes::UNKNOWN_MODULE_ITEM,
+        "nope",
+    );
+}
+
+// ---------------------------------------------------------------------------
 // Order and robustness
 // ---------------------------------------------------------------------------
 
@@ -1457,9 +1635,9 @@ fn spec_check_reports_the_first_problem_in_source_order() {
 fn spec_check_gives_the_same_answer_every_time() {
     let src = "poo alpha = 1; poo alpah = 2; poo lapha = 3; println(alph);";
     let program = parse(src).unwrap();
-    let first = check(&program).unwrap_err();
+    let first = check(&program, &Grants::none()).unwrap_err();
     for _ in 0..20 {
-        assert_eq!(check(&program).unwrap_err(), first);
+        assert_eq!(check(&program, &Grants::none()).unwrap_err(), first);
     }
     assert_eq!(hint(&first), "did you mean `alpah`?");
 }
@@ -1507,7 +1685,7 @@ fn spec_check_handles_the_deepest_nesting_the_parser_accepts() {
         .spawn(move || {
             for src in &sources {
                 let program = parse(src).unwrap();
-                let result = check(&program);
+                let result = check(&program, &Grants::none());
                 assert!(
                     result.is_ok(),
                     "{src}: {:?}",
