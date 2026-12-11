@@ -239,8 +239,9 @@ poo mut best: float? = null;
   Assigning to an undeclared name is E03xx with the hint "declare it with
   `poo name = ...`".
 - **Compound assignment** `+= -= *= /= %=` is shorthand for
-  `x = x op y` and follows the same rules. Assignment is a statement, not an
-  expression; `poo a = b = 1;` is E02xx.
+  `x = x op y` and follows the same rules, except that the target's index
+  expressions are evaluated once: `m[k()] += f()` calls `k` once, then `f`.
+  Assignment is a statement, not an expression; `poo a = b = 1;` is E02xx.
 - **Changing part of a value.** Assigning to an element or key
   (`v[0] = 1;`, `m["k"] = 1;`, `m["a"]["b"] += 1;`) and calling a mutating
   method (`v.push(x)`, `m.remove(k)`, …; see [§7.2](#72-built-in-methods)) are
@@ -318,7 +319,7 @@ where noted.
 
 - `==` and `!=` compare values of the same type: numbers and booleans by value,
   strings by content, `vec` element by element, `map` by key set and values
-  (key order does not matter), ranges by start, end and step.
+  (key order does not matter), ranges by start, end, step and direction.
 - Any value may be compared with `null`, including a function. `x == null` is
   `true` only when `x` is `null`, so `f == null` is `false`.
 - Comparing two non-null values of different types (`1 == 1.0`, `"1" == 1`)
@@ -327,8 +328,10 @@ where noted.
 - The same-type rule applies only to the two operands of `==` and `!=`. Inside
   collections, elements of different types are simply unequal:
   `[1] == [1.0]` is `false`.
-- Comparing two function values is E04xx, at any depth: `[f] == [g]` is an
-  error too.
+- Comparing a function value is E04xx, at any depth: when either operand of
+  `==` or `!=` is a function or contains one, and neither is `null`, the
+  comparison is an error whatever the other elements are. `[1, f] == [2, f]`
+  is an error too.
 - `NaN == NaN` is `false`, as in IEEE 754.
 
 ### 4.4 Ranges
@@ -501,7 +504,7 @@ These functions are always in scope without `use`:
   return, tab, backspace and form feed are written `\n`, `\r`, `\t`, `\b` and
   `\f`; the other C0 controls, DEL, the C1 controls and the bidi controls
   (U+061C, U+200E–U+200F, U+202A–U+202E, U+2066–U+2069) are written as `\u`
-  and four lowercase hex digits (`\u001b`, `‮`). Every other non-ASCII
+  and four lowercase hex digits (`\u001b`, `\u202e`). Every other non-ASCII
   character prints raw: `["é"]`.
 - Floats use the shortest representation that round-trips. When
   `1e-7 <= |x| < 1e21` they print as plain decimals with at least one
@@ -553,7 +556,8 @@ called on `null`, and indexing `null`, is E04xx with a hint to use `??`.
 | `to_int()`, `to_float()` | parsed number; E04xx if the text does not parse |
 
 - `replace` replaces every non-overlapping match, left to right.
-- `split` keeps empty parts: `"a,b,".split(",")` is `["a", "b", ""]`.
+- `split` keeps empty parts: `"a,b,".split(",")` is `["a", "b", ""]` and
+  `"".split(",")` is `[""]`.
 - `lines()` splits on `\n` and strips a trailing `\r` from each line. A final
   newline adds no empty line: `"a\nb\n".lines()` is `["a", "b"]` and
   `"".lines()` is `[]`.
@@ -563,6 +567,8 @@ called on `null`, and indexing `null`, is E04xx with a hint to use `??`.
 - `to_float()` accepts an optional `+` or `-`, ASCII digits, an optional `.`
   with digits on both sides, and an optional exponent (`"3"`, `"007.5"`,
   `"2.5e-3"`). Whitespace, `_`, `"inf"` and `"NaN"` are E04xx.
+- Text that is a valid number but does not fit (`"9223372036854775808".to_int()`,
+  `"1e999".to_float()`) is the same conversion E04xx, not an overflow.
 
 **`vec[T]`**
 
@@ -605,8 +611,8 @@ called on `null`, and indexing `null`, is E04xx with a hint to use `??`.
 
 | Method | Result |
 |---|---|
-| `step(n)` | `range` with step `n > 0` |
-| `rev()` | `range` iterating from the last element down to the first |
+| `step(n)` | `range` with step `n > 0`; E04xx on a reversed range, with the hint "call `.step(n)` before `.rev()`" |
+| `rev()` | `range` iterating from the last element down to the first; `.rev().rev()` is the original range |
 | `len()`, `contains(i)` | `int`, `bool` |
 | `to_vec()` | `vec[int]` |
 
@@ -742,7 +748,8 @@ stderr and one compact JSON object on one line to stdout, for example
 `ok` says whether the run succeeded, `output` holds everything the script
 printed, `result` is the display form of the top-level `return` value (or
 `null`), and `diagnostic` is a `poo.diagnostic/v1` object like the one above,
-written on one line (or `null`). The exit code is 0 on success, 1 for a
+written on one line (or `null`). The keys appear in this order, `result` is
+a JSON string, and the object is followed by one newline. The exit code is 0 on success, 1 for a
 diagnostic in E01–E07 and 2 for E08 (I/O and usage).
 
 ## 12. Budgets
@@ -757,7 +764,10 @@ The host sets limits for each run. Exceeding one aborts the script with E05xx.
 | Deadline | Wall-clock time. This is the only budget whose outcome can vary between runs. | none |
 
 A call-depth budget of N allows N function calls to be active at once. The
-top-level script is not a call, so call N + 1 is E05xx.
+top-level script is not a call, so call N + 1 is E05xx. Only calls to script
+functions count, whether made by name, through a value, or by `sorted_by`,
+`filter` or `map`; prelude functions and built-in methods do not. A budget of
+0 allows no script function call.
 
 The host can also interrupt a running script, which is reported as E05xx. With
 the same script, tool results and budgets other than the deadline, a run always
