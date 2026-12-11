@@ -183,6 +183,8 @@ Tokens are formed by longest match. `++`, `--`, `**`, `===`, `!==`, `=>`,
 (`x += 1`, `x -= 1`, `std::math::pow`, `==`, `!=`, "declare a named function
 with `poof`", `=`, `->`, `a..(b + 1)`, `a..b`).
 
+A closing `)`, `]` or `}` with no matching opening delimiter is E02xx.
+
 ## 2. Types
 
 | Type | Values | Notes |
@@ -205,7 +207,8 @@ with `poof`", `=`, `->`, `a..(b + 1)`, `a..b`).
   is non-finite or out of range), `x.to_str()` on any value, and
   `str.to_int()` and `str.to_float()` (E04xx if the text does not parse).
 - `vec` and `map` must always be parameterized in annotations: `vec[any]`, not
-  `vec`.
+  `vec`. A bare `vec` or `map` in type position is E02xx with the hint
+  "write `vec[any]`" or "write `map[str, any]`".
 - `map[int, V]` (any key type other than `str`) is E03xx.
 - **Value semantics.** `poo b = a;` and passing `a` to a function give the
   receiver an independent value. Changing `b` (or the parameter) never changes
@@ -224,6 +227,11 @@ poo mut best: float? = null;
 - An annotation is checked at runtime when the binding is initialized and on
   every later assignment. A mismatch is E04xx naming the expected and actual
   types.
+- An annotation is an invariant of the binding. Every element or key
+  assignment and every mutating method call must keep it too (the same E04xx
+  otherwise).
+- `vec[T]` and `map[str, V]` are checked deeply, on every element. An element
+  assignment or `push` checks only the new value against the element type.
 - An unannotated binding accepts any value on reassignment. Type checks apply
   only where there is an annotation.
 - Reassignment `name = expr;` is allowed only if `name` was declared `mut`.
@@ -285,6 +293,10 @@ where noted.
 - `&&` and `||` require `bool` operands (E04xx otherwise). There is no
   truthiness.
 - Parentheses group as usual.
+- **Evaluation order** is left to right as written: operands, call arguments,
+  collection elements and map entries. An assignment target's index
+  expressions are evaluated before the right-hand side, so `v[i()] = f();`
+  calls `i` before `f`. `&&`, `||` and `??` short-circuit.
 - There is no ternary `? :`. It is E02xx with the hint "use `if`/`else`".
 
 ### 4.2 Arithmetic
@@ -296,6 +308,9 @@ where noted.
   `INT_MIN / -1`) is E04xx.
 - `float` arithmetic follows IEEE 754: `1.0 / 0.0` is `inf`, `0.0 / 0.0` is
   `NaN`.
+- `float` `%` is the truncated remainder and, like `int` `%`, takes the sign
+  of the dividend: `7.5 % 2.0` is `1.5`, `-7.5 % 2.0` is `-1.5`, and
+  `x % 0.0` is `NaN`.
 - `str + str` concatenates. `str + int` is E04xx with the hint
   "convert explicitly: `n.to_str()`".
 
@@ -304,12 +319,16 @@ where noted.
 - `==` and `!=` compare values of the same type: numbers and booleans by value,
   strings by content, `vec` element by element, `map` by key set and values
   (key order does not matter), ranges by start, end and step.
-- Any value may be compared with `null`. `x == null` is `true` only when `x`
-  is `null`.
+- Any value may be compared with `null`, including a function. `x == null` is
+  `true` only when `x` is `null`, so `f == null` is `false`.
 - Comparing two non-null values of different types (`1 == 1.0`, `"1" == 1`)
   is E04xx with a conversion hint. This catches a common LLM bug instead of
   silently returning `false`.
-- Comparing function values is E04xx.
+- The same-type rule applies only to the two operands of `==` and `!=`. Inside
+  collections, elements of different types are simply unequal:
+  `[1] == [1.0]` is `false`.
+- Comparing two function values is E04xx, at any depth: `[f] == [g]` is an
+  error too.
 - `NaN == NaN` is `false`, as in IEEE 754.
 
 ### 4.4 Ranges
@@ -334,7 +353,7 @@ where noted.
   idiomatic default is `m.get(k) ?? fallback`.
 - Strings cannot be indexed; use `s.chars()[i]` (E04xx hint).
 - `a.m(...)` always calls a built-in method. `a.name` without a call is E04xx;
-  on a map the hint is "maps use `m[\"name\"]`".
+  on a map the hint is "maps use `m["name"]`".
 - `a::b` names an item `b` of a module, such as `std::math::sqrt` or
   `tools::search`.
 
@@ -400,6 +419,9 @@ for entry in config.entries() { println(entry[0], entry[1]); }
   (keys in insertion order). Anything else is E04xx. Use `m.values()` or
   `m.entries()` for values or `[key, value]` pairs. There is no destructuring
   in v0.2.
+- In the head of `if`, `while` and `for`, a `{` that begins an operand starts
+  a map literal. The body is the first `{` after a complete expression, so
+  `for k in {} {}` iterates an empty map.
 - The loop variable is a fresh immutable binding on each iteration.
 - `for` iterates over the value the collection had when the loop started.
   Changing the collection inside the loop does not affect the iteration.
@@ -463,12 +485,35 @@ These functions are always in scope without `use`:
 | `type_of(x)` | Returns the type name as `str`: `"null"`, `"bool"`, `"int"`, `"float"`, `"str"`, `"vec"`, `"map"`, `"range"` or `"poof"`. |
 | `fail(message)` | Aborts the script with runtime error E04xx carrying `message`. |
 
-**Display form** is deterministic. Strings print raw at the top level and
-quoted (JSON escaping) inside collections. Floats always show a fractional
-part (`1.0`), use the shortest representation that round-trips, and print
-`inf`, `-inf` and `NaN`. `vec` prints as `[1, 2]`, `map` as `{"a": 1}` in
-insertion order, a range as `0..5` or `(0..10).step(2)`, and a function as
-`<poof name>`. `x.to_str()` returns the top-level display form.
+- Prelude functions are values: `type_of(print)` is `"poof"` and `print`
+  displays as `<poof print>`. `print` and `println` return `null`.
+- Redeclaring a prelude name at the top level is E03xx. Shadowing one in a
+  nested scope is allowed.
+- `type_of` and `fail` take exactly one argument. Any other count is E03xx
+  when called by name and E04xx when called through a value.
+
+**Display form** is deterministic. `vec` prints as `[1, 2]`, `map` as
+`{"a": 1}` in insertion order, and a function as `<poof name>`.
+`x.to_str()` returns the top-level display form.
+
+- Strings print raw at the top level. Inside collections they are quoted with
+  JSON escaping: `"` and `\` are written `\"` and `\\`; newline, carriage
+  return, tab, backspace and form feed are written `\n`, `\r`, `\t`, `\b` and
+  `\f`; the other C0 controls, DEL, the C1 controls and the bidi controls
+  (U+061C, U+200E–U+200F, U+202A–U+202E, U+2066–U+2069) are written as `\u`
+  and four lowercase hex digits (`\u001b`, `‮`). Every other non-ASCII
+  character prints raw: `["é"]`.
+- Floats use the shortest representation that round-trips. When
+  `1e-7 <= |x| < 1e21` they print as plain decimals with at least one
+  fractional digit (`1.0`, `0.0000001`, `100000000000000000000.0`); other
+  finite non-zero values print in exponent form with a lowercase `e` and no
+  `+` (`1e21`, `1.5e-8`). Zero prints as `0.0` or `-0.0`, and the non-finite
+  values as `inf`, `-inf` and `NaN`.
+- A range prints as `0..5`, `(0..10).step(2)`, `(0..5).rev()` or
+  `(0..10).step(2).rev()`. A step of 1 is not shown.
+- Functions and ranges inside collections display as they do at the top
+  level, unquoted: `[<poof f>, 0..5]`.
+- `std::json::stringify` uses the same number and string forms.
 
 ### 7.2 Built-in methods
 
@@ -482,6 +527,9 @@ when a near-miss exists, the hint names it (for example `sort` → `sorted`).
 | Method | Result |
 |---|---|
 | `to_str()` | `str`, the display form |
+
+`to_str()` works on `null` too: `null.to_str()` is `"null"`. Any other method
+called on `null`, and indexing `null`, is E04xx with a hint to use `??`.
 
 **`int` and `float`**
 
@@ -503,6 +551,18 @@ when a near-miss exists, the hint names it (for example `sort` → `sorted`).
 | `trim()`, `to_upper()`, `to_lower()` | `str` |
 | `replace(from, to)`, `repeat(n)` | `str` |
 | `to_int()`, `to_float()` | parsed number; E04xx if the text does not parse |
+
+- `replace` replaces every non-overlapping match, left to right.
+- `split` keeps empty parts: `"a,b,".split(",")` is `["a", "b", ""]`.
+- `lines()` splits on `\n` and strips a trailing `\r` from each line. A final
+  newline adds no empty line: `"a\nb\n".lines()` is `["a", "b"]` and
+  `"".lines()` is `[]`.
+- `to_int()` accepts an optional `+` or `-` followed by ASCII digits.
+  Whitespace and `_` are E04xx; with whitespace the hint is
+  `s.trim().to_int()`.
+- `to_float()` accepts an optional `+` or `-`, ASCII digits, an optional `.`
+  with digits on both sides, and an optional exponent (`"3"`, `"007.5"`,
+  `"2.5e-3"`). Whitespace, `_`, `"inf"` and `"NaN"` are E04xx.
 
 **`vec[T]`**
 
@@ -553,6 +613,18 @@ when a near-miss exists, the hint names it (for example `sort` → `sorted`).
 Adding a key is written `m[k] = v;` on a `mut` binding; there is no `insert`
 method on maps.
 
+**Errors from methods**
+
+- A position outside its allowed range is E04xx, the same diagnostic as an
+  out-of-range index. `slice(a, b)` needs `0 <= a <= b <= len`,
+  `insert(i, x)` needs `0 <= i <= len` and `remove(i)` needs
+  `0 <= i < len`. `get(i)` returns `null` instead.
+- Any other broken method contract is an invalid-argument E04xx: `step(0)`,
+  `split("")`, `replace("", x)`, a negative `repeat(n)`, `sorted()` on mixed
+  element types, a `sorted_by` key that returns anything other than `int`,
+  `float` or `str` or returns mixed types, and a `filter` predicate that
+  returns a non-`bool`.
+
 ## 8. Structs (v0.3)
 
 Structs, `impl` blocks, methods on user types, `self` and `Self` are planned
@@ -575,7 +647,7 @@ use tools::search;
 ```
 
 - `use` statements are allowed only at the top level of a script, before any
-  other statement (E02xx otherwise).
+  other statement, including `poof` declarations (E02xx otherwise).
 - `use a::b::c;` brings `c` into scope. `use a::b::{c, d};` brings several
   items. `use std::json;` brings the module, so its items are written
   `json::parse(...)`. Fully qualified paths such as `std::math::sqrt(x)` work
@@ -586,6 +658,14 @@ use tools::search;
   - `std::math`: `abs`, `min`, `max`, `pow`, `sqrt`, `floor`, `ceil`, `round`
     (functions on `int` and `float`; `floor`, `ceil` and `round` return
     `float`), and the constants `PI`, `E`, `INT_MAX`, `INT_MIN`.
+    - `round` rounds half away from zero: `round(2.5)` is `3.0` and
+      `round(-2.5)` is `-3.0`.
+    - `sqrt` accepts `int` or `float` and returns `float`.
+    - `abs`, `min` and `max` return their argument type. `min` or `max` of an
+      `int` and a `float` is E04xx, the same rule as arithmetic.
+    - `pow(int, int)` returns `int`; a negative exponent or an overflowing
+      result is E04xx. `pow(float, float)` returns `float`. Mixed `int` and
+      `float` arguments are E04xx.
   - `std::json`: `parse(text) -> any` (E04xx on invalid JSON, naming the line
     and column) and `stringify(value) -> str` (compact, keys in insertion
     order; E04xx for functions, ranges and non-finite floats).
@@ -604,8 +684,9 @@ use tools::search;
 
 - `null` is the absence of a value. Only `T?`, `null` and `any` annotations
   accept it.
-- `a ?? b` gives a default for `null`. Calling a method on `null` or indexing
-  it is E04xx with a hint to use `??` or a `!= null` check.
+- `a ?? b` gives a default for `null`. Calling a method other than `to_str()`
+  on `null`, or indexing it, is E04xx with a hint to use `??` or a `!= null`
+  check.
 - A runtime error aborts the script and produces one diagnostic. Output written
   before the error is kept.
 - There is no `try`/`catch` in v0.2. Recoverable error handling is planned for
@@ -655,6 +736,15 @@ error[E0203]: expected `;` after statement
   = hint: add `;`
 ```
 
+**Command line.** With `--json`, `poo run` and `poo check` write nothing to
+stderr and one compact JSON object on one line to stdout, for example
+`{"schema":"poo.run/v1","ok":true,"output":"hi\n","result":null,"diagnostic":null}`.
+`ok` says whether the run succeeded, `output` holds everything the script
+printed, `result` is the display form of the top-level `return` value (or
+`null`), and `diagnostic` is a `poo.diagnostic/v1` object like the one above,
+written on one line (or `null`). The exit code is 0 on success, 1 for a
+diagnostic in E01–E07 and 2 for E08 (I/O and usage).
+
 ## 12. Budgets
 
 The host sets limits for each run. Exceeding one aborts the script with E05xx.
@@ -665,6 +755,9 @@ The host sets limits for each run. Exceeding one aborts the script with E05xx.
 | Call depth | Nesting of function calls, including recursion. | 128 |
 | Allocation | Bytes allocated for values and for output written by `print`/`println`, over the whole run. | 64 MiB |
 | Deadline | Wall-clock time. This is the only budget whose outcome can vary between runs. | none |
+
+A call-depth budget of N allows N function calls to be active at once. The
+top-level script is not a call, so call N + 1 is E05xx.
 
 The host can also interrupt a running script, which is reported as E05xx. With
 the same script, tool results and budgets other than the deadline, a run always
@@ -771,7 +864,8 @@ rest on 2026-12-11. Each decision below can only change through a
    IEEE 754; integer overflow and division by zero are errors.
 8. Unannotated bindings are dynamically typed on reassignment; annotated ones
    are checked on every assignment.
-9. `==` between different non-null types is an error, not `false`.
+9. `==` between operands of different non-null types is an error, not
+   `false`.
 
 **Control and functions**
 
