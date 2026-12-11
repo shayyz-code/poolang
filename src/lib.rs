@@ -17,7 +17,8 @@
 //!
 //! - [`diag`]: source spans, the diagnostic code catalogue, and human and JSON
 //!   rendering of diagnostics.
-//! - [`syntax`]: the v0.2 tokens and lexer ([`syntax::lex`]).
+//! - [`syntax`]: the v0.2 tokens and lexer ([`syntax::lex`]) and syntax tree
+//!   ([`syntax::ast`]).
 //!
 //! ## Embedding API
 //!
