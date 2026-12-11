@@ -571,7 +571,7 @@ impl<'a> Parser<'a> {
         let hint = if self.peek_second() == &TokenKind::Dot {
             "there is no optional chaining; use `x ?? default`, or check `x != null` first"
         } else {
-            "there is no ternary `c ? a : b`; use `if`/`else`"
+            "use `if`/`else`, such as `poo mut y = b; if c { y = a; }`"
         };
         Diagnostic::new(codes::TERNARY_OPERATOR, "PooLang has no `?` operator")
             .with_span(self.span())
