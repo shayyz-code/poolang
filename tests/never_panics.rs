@@ -102,7 +102,10 @@ fn check_source(source: &str) {
     // error. Checking that on small inputs saves lexing huge ones twice.
     if lexed.is_ok() || small {
         match (parse(source), lexed) {
-            (Ok(program), Ok(_)) => check_program(source, &program),
+            (Ok(program), Ok(_)) => {
+                check_program(source, &program);
+                check_static_checks(source, &program);
+            }
             (Err(diagnostic), Ok(_)) => check_diagnostic(source, &diagnostic),
             (Err(diagnostic), Err(lex_error)) => {
                 assert_eq!(diagnostic, lex_error, "parse must return the lexer's error");
@@ -328,6 +331,49 @@ fn check_program(source: &str, program: &Program) {
     check_stmts(source, whole, &program.stmts);
     if source.len() <= PROBE_LIMIT_BYTES {
         let _ = program.sexpr();
+    }
+}
+
+/// Runs the static checks on a parsed program, with no tool grants and with
+/// grants for the tools the generators use. Each run must give the same
+/// result twice, and a failure must be a check or capability diagnostic with
+/// a span, a hint, and safe, bounded renderings.
+fn check_static_checks(source: &str, program: &Program) {
+    use poo::check::{Grants, check};
+    let some = Grants::new(["tools::search", "tools::fetch_orders"]);
+    for grants in [Grants::none(), some] {
+        let result = check(program, &grants);
+        assert_eq!(
+            result,
+            check(program, &grants),
+            "the checks are not deterministic"
+        );
+        let Err(diagnostic) = result else {
+            continue;
+        };
+        assert!(
+            matches!(diagnostic.kind(), Kind::Check | Kind::Capability),
+            "the checks returned a {} diagnostic: {diagnostic:?}",
+            diagnostic.kind().as_str()
+        );
+        let span = diagnostic
+            .span
+            .unwrap_or_else(|| panic!("a check diagnostic has no span: {diagnostic:?}"));
+        check_span(source, span, "check diagnostic");
+        let hint = diagnostic.hint.as_deref().unwrap_or("");
+        assert!(
+            !diagnostic.message.is_empty() && !hint.is_empty(),
+            "a check diagnostic needs a message and a hint: {diagnostic:?}"
+        );
+        for text in [diagnostic.message.as_str(), hint] {
+            assert!(
+                text.chars().count() <= MAX_MESSAGE_CHARS,
+                "a message or hint has {} chars",
+                text.chars().count()
+            );
+        }
+        check_rendered(&diagnostic.render(source, "fuzz.poo"));
+        check_json(&diagnostic.to_json(source));
     }
 }
 
