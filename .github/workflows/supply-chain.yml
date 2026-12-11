@@ -16,7 +16,29 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # The job always runs so the required check reports, but a pull request
+      # only runs cargo-deny when the dependency inputs change. Scheduled and
+      # manual runs always check, to catch new advisories.
+      - name: Detect dependency changes
+        id: changes
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT_NAME" != "pull_request" ] ||
+            git diff --name-only "$BASE_SHA...$HEAD_SHA" |
+              grep -qxE 'Cargo\.toml|Cargo\.lock|deny\.toml|\.github/workflows/supply-chain\.yml'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "No dependency changes; skipping cargo-deny."
+          fi
       - name: Check advisories, licenses, bans, and sources
+        if: steps.changes.outputs.run == 'true'
         uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
         with:
           command: check

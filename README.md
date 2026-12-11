@@ -232,19 +232,21 @@ produces checksummed archives for Apple Silicon and Intel macOS, ARM64 and
 x86-64 Linux, and x86-64 Windows, plus shell, PowerShell, npm, Homebrew, and MSI
 installers. Stable releases publish npm packages and Homebrew formula updates.
 
-Pull requests currently run:
+Pull requests run:
 
 - The issue-link policy check.
 - A commit policy check: Conventional Commit headers, plus Cargo check and
-  tests on each commit.
-- Rustfmt, Cargo check, strict Clippy, and the complete Cargo test suite on Ubuntu.
-- The mdBook build and tests, and the Oranda/mdBook site build and internal-link check.
-- A check that the generated release workflow matches `dist-workspace.toml`.
-- `cargo deny check` for the dependency policy.
-- A cargo-dist release-plan run (`dist plan`).
+  tests on each commit before the head.
+- Rustfmt, Cargo check, strict Clippy, and the complete Cargo test suite on
+  Ubuntu (`just check-fast`) for the head commit.
+- The mdBook build.
+- A check that the generated release workflow matches `dist-workspace.toml`,
+  when the release configuration changes.
+- `cargo deny check` for the dependency policy, when `Cargo.toml`,
+  `Cargo.lock` or `deny.toml` change. It also runs weekly.
 
-Pushes to `main` rebuild and deploy the project site. Platform release builds
-run for version tags, not for every pull request.
+Pushes to `main` rebuild and deploy the project site, including its link check.
+Platform release builds run for version tags, not for pull requests.
 
 ## Development
 

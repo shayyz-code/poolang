@@ -23,6 +23,9 @@ targets = ["aarch64-apple-darwin", "aarch64-unknown-linux-gnu", "x86_64-apple-da
 npm-scope = "@shayyz-code"
 # Path that installers should place binaries in
 install-path = "CARGO_HOME"
+# Pull requests do not run the release workflow; the Dist check in
+# pull-request.yml verifies the generated workflow instead
+pr-run-mode = "skip"
 # Publish jobs to run in CI
 publish-jobs = ["homebrew", "npm"]
 # Whether to install an updater program
