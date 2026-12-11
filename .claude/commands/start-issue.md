@@ -19,8 +19,10 @@ Start work on PooLang issue #$ARGUMENTS.
 4. Summarize the acceptance criteria as a checklist.
 5. If the issue is labelled `language-change`, enter plan mode and get the plan approved
    before editing anything.
-6. Plan the tests first: list the `spec_<component>_<behavior>` specs (success and
-   failure paths) you will add to `tests/language_specs/`, then the implementation
+6. Read the sections of `docs/src/reference/language.md` the issue touches. Plan the
+   tests first: list the conformance cases you will add or un-ignore
+   (`grep -rl '#$ARGUMENTS' tests/conformance`) and any `spec_<component>_<behavior>`
+   API specs, each with its success and failure paths. Then list the implementation
    steps, the docs to update, and the intended commits.
 
 Do not write code yet; finish by presenting the plan.

@@ -1,41 +1,54 @@
 # Repository Guidelines
 
-## Project Structure & Module Organization
+PooLang is a sandboxed scripting language for AI agents. An LLM writes a script and a host runs it with only the tools the host grants, under budgets, deterministically. The run ends in a value or in a diagnostic the model can act on. The crate is Rust 2024 and has no third-party dependencies.
 
-PooLang is currently a Rust 2024 interpreter. Core code lives in `src/`: the lexer tokenizes source, the parser builds the AST, and the interpreter executes it. `lib.rs` exposes library entrypoints and `main.rs` provides the CLI. Language behaviour is specified by the conformance corpus in `tests/conformance/` (`.poo` programs with expected output), and Rust API specs are in `tests/language_specs/`, one module per component with the mapping documented in `main.rs`; sample `.poo` programs belong in `examples/`.
+## Sources of truth
 
-Edit documentation sources under `docs/src/` and navigation in `docs/src/SUMMARY.md`; treat `docs/book/` as generated output. Release and site configuration lives in `dist-workspace.toml`, `oranda.json`, `wix/`, and `.github/workflows/`.
+When these disagree, the earlier one wins and the later one has the bug:
 
-## Build, Test, and Development Commands
+1. `docs/src/reference/language.md`: the v0.2 language contract. To change the language, update this page first, through a `language-change` issue.
+2. `tests/conformance/`: the executable spec. Each case is a `.poo` program with its expected output or error (see its `README.md`).
+3. The code in `src/`.
 
-Run `just check` for every check required before review, or `just check-fast` for formatting, compilation, linting, and tests only. Run `just setup` once per clone to enable the commit-msg hook. The underlying commands are:
+`TODO.md` holds the roadmap; the GitHub milestones M1–M4 track it.
 
-- `cargo check --all-targets` performs the required baseline compile check.
-- `cargo run -- examples/app.poo` runs a sample program.
-- `cargo test` runs unit, integration, and documentation tests.
-- `cargo fmt --all -- --check` checks formatting; `cargo fmt --all` applies it.
-- `cargo clippy --all-targets --all-features -- -D warnings` runs strict linting.
-- `mdbook build docs` is the canonical documentation build.
-- `just case <filter>` runs the conformance cases whose name contains the filter; `just bless <filter>` rewrites their expected files.
-- `dist generate --check` verifies that the generated release workflow matches its configuration.
-- `cargo deny check` enforces `DEPENDENCY_POLICY.md` for every dependency change.
+## Project Structure
 
-All checks in `just check` must pass before review.
+v0.2 is a staged rewrite of the v0.1 interpreter:
 
-## Coding Style & Testing
+- The v0.2 core lands in milestone M2 as `src/diag.rs` (spans, diagnostics, the code catalogue), `src/syntax/` (lexer, AST, parser), `src/check/` (static checks) and `src/runtime/` (values, evaluator, budgets).
+- The v0.1 interpreter (`src/lexer.rs`, `src/parser.rs`, `src/interpreter.rs`, `src/type_inference.rs`, `src/visitor.rs`, `src/errors.rs`, `src/ast.rs`) and `tests/language_specs/` are deleted at the cutover (#121). Do not fix or extend them.
+- `src/lib.rs` is the embedding API, and `src/main.rs` is the `poo` CLI.
+- Tests: `tests/conformance/` runs the `poo` binary on every case. Other `tests/*.rs` files are Rust specs named `spec_<component>_<behavior>`.
+- `docs/src/` holds the book sources (`docs/book/` is generated output), `examples/` holds sample programs, and `dist-workspace.toml` configures releases.
 
-Use rustfmt defaults and idiomatic Rust names: `snake_case` for functions and modules, `PascalCase` for types and traits, and `SCREAMING_SNAKE_CASE` for constants. Keep subsystem boundaries clear and return actionable typed errors instead of adding panic-driven paths.
+## Testing
 
-Follow TDD for features and fixes. Add language-behaviour cases to `tests/conformance/` (see its `README.md`). Add Rust API specs to the matching module in `tests/language_specs/`, named `spec_<component>_<behavior>`. Cover success and relevant failure paths in both.
+Write the failing test first. Cover the success path and every relevant failure path.
 
-## Release Automation
+- **Language behaviour:** add a conformance case, `tests/conformance/<area>/<case>.poo`, plus a `.stdout` or `.error` file. Mark behaviour that is specified but not implemented with a `.ignore` file naming its tracking issue. Until the cutover, the corpus runs the v0.1 binary, so the new v0.2 modules are specified with Rust specs in `tests/*.rs`.
+- **Embedding API and modules:** Rust specs in `tests/*.rs`.
+- **Failures** are typed diagnostics with a code, a span and a hint, written for an LLM reader. They are never panics. v0.2 modules deny `unwrap`, `expect`, `panic!`, slice indexing and `unreachable!`.
 
-Treat `dist-workspace.toml` as the source of truth for releases. Never edit `.github/workflows/v-release.yml` directly; run `dist generate --mode=ci` after a configuration change and commit the result. Follow `RELEASING.md` for release checks, tag format, credential handling, and artifact verification. Do not create a release tag as part of an unrelated change.
+## Commands
 
-## Issue, Commit & Pull Request Rules
+- `just check-fast` runs the format check, `cargo check --all-targets`, Clippy with `-D warnings` and `cargo test`. Use it while iterating.
+- `just check` adds the book build, `dist generate --check` and `cargo deny check`. It must pass before review.
+- `just case <filter>` runs the conformance cases whose name contains the filter. `just bless <filter>` rewrites their expected files; review the diff before committing.
+- `just setup` enables the commit-msg hook (once per clone).
+- `cargo run -- <file.poo>` runs a script.
 
-Every change starts with an existing GitHub issue. Create a branch from `main` and keep the PR limited to one issue and one reviewable concern. The PR body must contain exactly one closing reference such as `Closes #123`, describe verification, and note documentation or screenshot impact.
+## Issues, Commits & Pull Requests
 
-Pull requests land through rebase merge only, so every branch commit reaches `main` as written. Do not push to `main`, squash-merge, or create merge commits; branches must be up to date with `main` before merging. Agents must respect the same issue-first and small-PR workflow.
+- Every change starts from an existing issue. One PR addresses one issue and one concern. Branch from a fresh `origin/main` as `<type>/<issue>-<slug>`.
+- Issues labelled `language-change` need an agreed plan and an updated language reference before any code is written.
+- PRs are rebase-merged, so every commit lands on `main` exactly as written. Each commit must be a self-contained, imperative Conventional Commit with a header of at most 72 characters (`feat: add ranges`, `fix(parser): report missing delimiter`), and must pass `just check` on its own. CI lints each message and builds and tests each commit.
+- Fold review fixes into the commit they belong to: `git commit --fixup <sha>`, then `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash origin/main`. Update only your own branch, with `git push --force-with-lease`, and keep it up to date with `main`.
+- The PR body follows `.github/pull_request_template.md`: exactly one `Closes #N`, the verification you ran, and the documentation impact.
+- User-visible changes update `docs/src/` and `README.md`. `README.mm.md` (Burmese) is frozen until v0.2.0.
 
-Every commit must be a self-contained, imperative Conventional Commit, such as `feat: add route groups`, `fix(parser): report missing delimiter`, or `docs: clarify variables`, with a header of at most 72 characters. Each commit must pass `just check` on its own; CI lints each commit message and builds and tests each commit (`cargo check` and `cargo test`). Before review, fold follow-up changes into the commits they correct with `git commit --fixup <sha>` and `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash origin/main`, then update only your own branch with `git push --force-with-lease`.
+## Never, Unless the Owner Explicitly Asks
+
+- Merge PRs, push to `main`, force-push without a lease, create or push tags, run releases, or publish crates.
+- Edit `docs/book/`, which is generated, or `.github/workflows/v-release.yml`. To change the release workflow, change `dist-workspace.toml`, run `dist generate --mode=ci`, and follow `RELEASING.md`.
+- Add a dependency to the core crate (see `DEPENDENCY_POLICY.md`).
