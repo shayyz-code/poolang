@@ -71,7 +71,7 @@ Run `just tools` to compare installed versions against the pinned ones.
    just check       # everything required before review
    ```
 
-`just check` adds the mdBook build and tests, the release workflow check, and `cargo deny check` to `just check-fast`; all of it must pass before review. Run `just` to list the individual recipes. `mdbook build docs` is the canonical documentation build command.
+`just check` adds the mdBook build, the release workflow check, and `cargo deny check` to `just check-fast`; all of it must pass before review. Run `just` to list the individual recipes. `mdbook build docs` is the canonical documentation build command.
 
 Dependency changes must follow `DEPENDENCY_POLICY.md`, update `Cargo.lock`, and pass the advisory, license, ban, and source checks without undocumented exceptions.
 
