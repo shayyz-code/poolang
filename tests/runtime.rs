@@ -1,9 +1,8 @@
 //! Specs for the v0.2 values (`spec_value_*`) and runtime (`spec_runtime_*`).
 //!
-//! The v0.2 core is built next to the v0.1 interpreter, whose specs live in
-//! `tests/language_specs/` until the cutover. The contract is
-//! `docs/src/reference/language.md`, §2–§7, §10 and §12. Scripts are parsed
-//! with `poo::syntax::parse` and run with `poo::runtime::run`.
+//! The contract is `docs/src/reference/language.md`, §2–§7, §10 and §12.
+//! Scripts are parsed with `poo::syntax::parse` and run with
+//! `poo::runtime::run`.
 
 use poo::diag::{Code, Diagnostic, Span, codes};
 use poo::runtime::{

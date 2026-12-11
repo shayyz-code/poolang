@@ -3,8 +3,7 @@
 //! [`lex`] turns source text into [`Token`]s, and [`parse`] turns it into an
 //! [`ast::Program`]. Each returns the first error as a
 //! [`Diagnostic`](crate::diag::Diagnostic). The contract is §1 and §3–§9 of
-//! `docs/src/reference/language.md`. Nothing in the v0.1 interpreter uses
-//! this module.
+//! `docs/src/reference/language.md`.
 
 #![deny(
     clippy::unwrap_used,

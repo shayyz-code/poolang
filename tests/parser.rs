@@ -1,8 +1,6 @@
 //! Specs for the v0.2 syntax tree (`spec_ast_*`) and parser (`spec_parser_*`).
 //!
-//! The v0.2 core is built next to the v0.1 interpreter, whose specs live in
-//! `tests/language_specs/` until the cutover. The contract is
-//! `docs/src/reference/language.md`, §3 to §9.
+//! The contract is `docs/src/reference/language.md`, §3 to §9.
 
 use poo::diag::{Code, Diagnostic, Span, codes};
 use poo::syntax::ast::{
