@@ -109,20 +109,10 @@ untrusted code. Known defects are listed in the roadmap's
 
 ## Installation
 
-Current v0.1.11 packages and installers are published for macOS, Linux, and
-Windows.
-
-### Homebrew
-
-```bash
-brew install shayyz-code/tap/poo
-```
-
-### npm
-
-```bash
-npm install --global @shayyz-code/poo@latest
-```
+Releases are published on GitHub for macOS, Linux, and Windows, with shell and
+PowerShell installers. The v0.1.11 Homebrew formula (`shayyz-code/tap/poo`),
+npm package (`@shayyz-code/poo`) and MSI installer remain available but are
+legacy: these channels are paused until v0.2.0 and will not receive updates.
 
 ### Linux or macOS installer
 
@@ -229,8 +219,8 @@ Both examples target the legacy v0.1.11 interpreter.
 
 SemVer tags drive the cargo-dist `Release` workflow. The current configuration
 produces checksummed archives for Apple Silicon and Intel macOS, ARM64 and
-x86-64 Linux, and x86-64 Windows, plus shell, PowerShell, npm, Homebrew, and MSI
-installers. Stable releases publish npm packages and Homebrew formula updates.
+x86-64 Linux, and x86-64 Windows, plus shell and PowerShell installers, all
+attached to the GitHub release.
 
 Pull requests run:
 
