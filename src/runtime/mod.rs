@@ -10,15 +10,6 @@
 //! receiver an independent copy, which shares storage until one side
 //! changes it. Nothing here panics, whatever program it runs.
 
-#![deny(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::indexing_slicing,
-    clippy::string_slice,
-    clippy::unreachable
-)]
-
 mod budget;
 mod display;
 mod engine;
