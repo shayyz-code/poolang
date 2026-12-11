@@ -244,7 +244,7 @@ Platform release builds run for version tags, not for pull requests.
 just setup       # enable the commit-msg hook (once per clone)
 just check-fast  # formatting, compilation, Clippy, and tests
 just check       # every check required before review
-just fuzz        # never-panic harness for the lexer and parser (optional seed)
+just fuzz        # never-panic harness for the lexer, parser and runtime (optional seed)
 ```
 
 `just check` also builds the mdBook documentation, verifies the

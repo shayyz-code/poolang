@@ -1,8 +1,8 @@
-//! Never-panic harness for the v0.2 lexer, parser and diagnostics.
+//! Never-panic harness for the v0.2 lexer, parser, runtime and diagnostics.
 //!
-//! Untrusted, model-written source must never crash the host, so lexing and
-//! parsing must return a result or a `Diagnostic` instead of panicking or
-//! overflowing the stack on any input. This harness feeds
+//! Untrusted, model-written source must never crash the host, so lexing,
+//! parsing and running must return a result or a `Diagnostic` instead of
+//! panicking or overflowing the stack on any input. This harness feeds
 //! `poo::syntax::lex` and `poo::syntax::parse` with:
 //!
 //! - every char-boundary prefix of the built-in v0.2 seed programs and of
@@ -31,7 +31,12 @@
 //! - a diagnostic has a lexer or parser code, a span, a bounded message and
 //!   hint, and renders as text and JSON with no control or bidirectional
 //!   formatting character from the input (other than line breaks and tabs in
-//!   the human form) and with the source line cut to a window.
+//!   the human form) and with the source line cut to a window;
+//! - every program that parses also runs through `poo::runtime::run` with a
+//!   budget of 10,000 steps and 32 nested calls, and ends in a value or in a
+//!   diagnostic of that form, with any code but E0806 (which reports a panic
+//!   on the engine thread). Allocation is not budgeted yet (#136), so a seed
+//!   whose program doubles a string in a loop can run out of memory.
 //!
 //! Each input up to 64 KiB is also rendered with spans that need clamping and
 //! with a message, hint and path full of unsafe characters. A panic or broken
@@ -105,6 +110,7 @@ fn check_source(source: &str) {
             (Ok(program), Ok(_)) => {
                 check_program(source, &program);
                 check_static_checks(source, &program);
+                check_run(source, &program);
             }
             (Err(diagnostic), Ok(_)) => check_diagnostic(source, &diagnostic),
             (Err(diagnostic), Err(lex_error)) => {
@@ -116,6 +122,49 @@ fn check_source(source: &str) {
     if small {
         probe_rendering(source);
     }
+}
+
+/// Runs `program` under a small budget. The run must end in a value or in a
+/// well-formed diagnostic. A panic on the engine thread comes back as E0806,
+/// which fails the check.
+fn check_run(source: &str, program: &Program) {
+    const RUN_MAX_STEPS: u64 = 10_000;
+    const RUN_MAX_DEPTH: u32 = 32;
+    let budget = poo::runtime::Budget::default()
+        .with_max_steps(RUN_MAX_STEPS)
+        .with_max_depth(RUN_MAX_DEPTH);
+    let Err(diagnostic) = poo::runtime::run(program, &mut String::new(), &budget) else {
+        return;
+    };
+    assert_ne!(
+        diagnostic.code,
+        codes::INTERNAL_ERROR,
+        "the engine thread panicked: {diagnostic:?}"
+    );
+    // Only engine errors (E08xx), which are not about the script, have no
+    // span.
+    match diagnostic.span {
+        Some(span) => check_span(source, span, "runtime diagnostic"),
+        None => assert_eq!(
+            diagnostic.kind(),
+            Kind::Io,
+            "a runtime diagnostic has no span: {diagnostic:?}"
+        ),
+    }
+    for text in [
+        Some(diagnostic.message.as_str()),
+        diagnostic.hint.as_deref(),
+    ]
+    .into_iter()
+    .flatten()
+    {
+        assert!(
+            !text.is_empty() && text.chars().count() <= MAX_MESSAGE_CHARS,
+            "an empty or long message or hint: {diagnostic:?}"
+        );
+    }
+    check_rendered(&diagnostic.render(source, "fuzz.poo"));
+    check_json(&diagnostic.to_json(source));
 }
 
 fn source_len(source: &str) -> u32 {
